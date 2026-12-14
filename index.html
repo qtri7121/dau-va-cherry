@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <title>Dâu và Cherry — Hộp Đồ Chơi 2 Bé</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #e8f5e9;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Màn hình chạm mở khóa Audio ban đầu */
+    #startOverlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #81c784 0%, #4fc3f7 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      z-index: 60;
+    }
+    .splash-title {
+      color: #ffffff;
+      font-size: clamp(24px, 4vw, 36px);
+      font-weight: 800;
+      text-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+      letter-spacing: 0.5px;
+    }
+    #startBtn {
+      border: 6px solid #ffffff;
+      background: linear-gradient(180deg, #ffd54f 0%, #ff9800 100%);
+      width: 144px;
+      height: 144px;
+      border-radius: 50%;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.26);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      animation: pulseStart 1.5s infinite ease-in-out;
+    }
+    #startBtn svg {
+      width: 64px;
+      height: 64px;
+      margin-left: 8px;
+      fill: #ffffff;
+    }
+    @keyframes pulseStart {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    /* Màn hình Home: Hộp Đồ Chơi 6 Game */
+    #homeScreen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, #b3e5fc 0%, #e1f5fe 45%, #c8e6c9 100%);
+      display: none;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      z-index: 25;
+    }
+    #homeScreen.visible {
+      display: flex;
+    }
+    .home-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 54px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+    .buddies-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      color: #37474f;
+      font-size: 16px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+    .sticker-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(180deg, #fff59d 0%, #ffd54f 100%);
+      border: 3px solid #ffffff;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      color: #5d4037;
+      font-size: 17px;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.14);
+      cursor: pointer;
+    }
+    .sticker-pill:active {
+      transform: scale(0.95);
+    }
+    .home-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: clamp(10px, 2vw, 18px);
+      min-height: 0;
+    }
+    .game-card {
+      border: 4px solid #ffffff;
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .game-card:active {
+      transform: scale(0.95);
+    }
+    .game-card svg {
+      width: clamp(46px, 8.5vh, 78px);
+      height: clamp(46px, 8.5vh, 78px);
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.14));
+    }
+    .card-label {
+      font-size: clamp(13px, 2vw, 17px);
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+      text-align: center;
+      line-height: 1.15;
+    }
+    .c-ball { background: linear-gradient(135deg, #66bb6a, #43a047); }
+    .c-harvest { background: linear-gradient(135deg, #ffca28, #fb8c00); }
+    .c-soup { background: linear-gradient(135deg, #ff7043, #e53935); }
+    .c-draw { background: linear-gradient(135deg, #ec407a, #ab47bc); }
+    .c-band { background: linear-gradient(135deg, #26a69a, #00897b); }
+    .c-bubble { background: linear-gradient(135deg, #29b6f6, #1e88e5); }
+
+    /* Các nút nổi Hold-to-activate (Tránh bé bấm nhầm) */
+    .hold-btn {
+      position: fixed;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.8);
+      border: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      z-index: 40;
+      padding: 0;
+    }
+    .hold-btn svg.ring {
+      position: absolute;
+      inset: -4px;
+      width: 54px;
+      height: 54px;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    .hold-btn svg.ring circle {
+      fill: none;
+      stroke: #ff9800;
+      stroke-width: 4.5;
+      stroke-linecap: round;
+      stroke-dasharray: 150.8;
+      stroke-dashoffset: 150.8;
+    }
+    #homeBackBtn {
+      top: max(10px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      display: none;
+    }
+    #gearBtn {
+      top: max(10px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      display: none;
+    }
+
+    /* Toast nhận Sticker */
+    #stickerToast {
+      position: fixed;
+      top: -90px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #fff9c4, #ffd54f);
+      border: 3px solid #ffffff;
+      border-radius: 999px;
+      padding: 8px 22px;
+      font-weight: 800;
+      color: #5d4037;
+      font-size: 17px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+      z-index: 45;
+      transition: top 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #stickerToast.show {
+      top: 14px;
+    }
+
+    /* Modal Bảng Sticker & Góc Ba Mẹ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      background: #ffffff;
+      border-radius: 26px;
+      padding: 20px 24px;
+      width: min(440px, 90vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.32);
+      color: #263238;
+    }
+    .modal-card h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      text-align: center;
+    }
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+    .sticker-slot {
+      aspect-ratio: 1;
+      border-radius: 18px;
+      background: #f5f5f5;
+      border: 2px dashed #cfd8dc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      filter: grayscale(1) opacity(0.25);
+      transition: transform 0.2s;
+    }
+    .sticker-slot.unlocked {
+      background: #fffde7;
+      border: 2px solid #ffd54f;
+      filter: none;
+      box-shadow: 0 4px 10px rgba(255, 193, 7, 0.25);
+      cursor: pointer;
+    }
+    .sticker-slot.unlocked:active {
+      transform: scale(1.16);
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px solid #eceff1;
+      font-size: 15px;
+      gap: 10px;
+    }
+    .setting-row input[type="checkbox"] {
+      width: 24px;
+      height: 24px;
+      accent-color: #fb8c00;
+    }
+    .timer-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .timer-btn {
+      border: 1.5px solid #cfd8dc;
+      background: #f5f7f8;
+      color: #37474f;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .timer-btn.active {
+      background: #5c6bc0;
+      color: #ffffff;
+      border-color: #5c6bc0;
+    }
+    .modal-actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn-action {
+      background: #4caf50;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-sleep { background: #5c6bc0; }
+    .btn-danger { background: #ef5350; }
+
+    /* Màn hình "Chúc Bé Ngủ Ngon" */
+    #sleepOverlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 35%, #283593 0%, #1a237e 55%, #0d133d 100%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff9c4;
+      z-index: 35;
+      text-align: center;
+      padding: 20px;
+    }
+    #sleepOverlay.active {
+      display: flex;
+      animation: fadeInSleep 1.2s ease forwards;
+    }
+    @keyframes fadeInSleep {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .sleep-moon {
+      font-size: clamp(68px, 14vh, 110px);
+      animation: moonFloat 3.5s ease-in-out infinite;
+    }
+    @keyframes moonFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .sleep-text {
+      font-size: clamp(22px, 4vw, 32px);
+      font-weight: 800;
+      margin: 12px 0 6px;
+    }
+    .sleep-sub {
+      color: #c5cae9;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Màn hình khởi động mở khóa âm thanh -->
+  <div id="startOverlay">
+    <div class="splash-title">🍓 Dâu và Cherry 🍒</div>
+    <button id="startBtn" aria-label="Bắt đầu">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+  </div>
+
+  <!-- Màn hình Home: 6 Trò chơi -->
+  <div id="homeScreen">
+    <div class="home-header">
+      <div class="buddies-pill">🍓 Dâu và Cherry 🍒</div>
+      <button class="sticker-pill" id="openStickerBtn">⭐ <span id="stickerCountText">0/12</span></button>
+      <div style="width: 48px;"></div>
+    </div>
+    <div class="home-grid">
+      <button class="game-card c-ball" data-game="ball">
+        <svg viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="22" fill="#FF6B6B" stroke="#FFF" stroke-width="4"/>
+          <circle cx="24" cy="24" r="5" fill="#FFF" opacity="0.85"/>
+          <circle cx="40" cy="38" r="4" fill="#FFF" opacity="0.85"/>
+        </svg>
+        <div class="card-label">Chuyền Bóng 180°</div>
+      </button>
+      <button class="game-card c-harvest" data-game="harvest">
+        <svg viewBox="0 0 64 64">
+          <rect x="8" y="20" width="28" height="22" rx="5" fill="#FFF8E1" stroke="#FFF" stroke-width="3"/>
+          <rect x="36" y="26" width="18" height="16" rx="4" fill="#EF5350" stroke="#FFF" stroke-width="3"/>
+          <circle cx="19" cy="44" r="6" fill="#263238"/><circle cx="44" cy="44" r="6" fill="#263238"/>
+          <circle cx="22" cy="29" r="5" fill="#E53935"/>
+        </svg>
+        <div class="card-label">Thu Hoạch & Dọn Phòng</div>
+      </button>
+      <button class="game-card c-soup" data-game="soup">
+        <svg viewBox="0 0 64 64">
+          <ellipse cx="32" cy="36" rx="22" ry="15" fill="#78909C" stroke="#FFF" stroke-width="3"/>
+          <ellipse cx="32" cy="34" rx="17" ry="11" fill="#FFB300"/>
+          <circle cx="26" cy="33" r="3.5" fill="#E53935"/><circle cx="37" cy="35" r="3.5" fill="#43A047"/>
+          <path d="M24 18 Q26 12 24 8 M36 18 Q38 12 36 8" stroke="#FFF" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>
+        <div class="card-label">Nồi Súp Kỳ Diệu</div>
+      </button>
+      <button class="game-card c-draw" data-game="draw">
+        <svg viewBox="0 0 64 64">
+          <rect x="10" y="14" width="44" height="36" rx="8" fill="#FFFDF7" stroke="#FFF" stroke-width="3"/>
+          <path d="M18 38 Q28 20 38 34 T48 26" stroke="#FF595E" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <circle cx="24" cy="24" r="4" fill="#FFCA3A"/><circle cx="42" cy="40" r="4" fill="#1982C4"/>
+        </svg>
+        <div class="card-label">Bảng Vẽ Song Tấu</div>
+      </button>
+      <button class="game-card c-band" data-game="band">
+        <svg viewBox="0 0 64 64">
+          <rect x="10" y="18" width="9" height="30" rx="4" fill="#FF595E" stroke="#FFF" stroke-width="2"/>
+          <rect x="22" y="20" width="9" height="26" rx="4" fill="#FFCA3A" stroke="#FFF" stroke-width="2"/>
+          <rect x="34" y="22" width="9" height="22" rx="4" fill="#8AC926" stroke="#FFF" stroke-width="2"/>
+          <rect x="46" y="24" width="9" height="18" rx="4" fill="#4CC9F0" stroke="#FFF" stroke-width="2"/>
+        </svg>
+        <div class="card-label">Ban Nhạc Thú Rừng</div>
+      </button>
+      <button class="game-card c-bubble" data-game="bubble">
+        <svg viewBox="0 0 64 64">
+          <circle cx="24" cy="34" r="15" fill="#4FC3F7" opacity="0.85" stroke="#FFF" stroke-width="3"/>
+          <circle cx="43" cy="26" r="11" fill="#FF80AB" opacity="0.85" stroke="#FFF" stroke-width="3"/>
+          <circle cx="40" cy="45" r="8" fill="#FFD54F" opacity="0.9" stroke="#FFF" stroke-width="2.5"/>
+        </svg>
+        <div class="card-label">Bong Bóng & Trứng</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Nút về Home (giữ 0.85s) & Góc Ba Mẹ (giữ 2s) -->
+  <button class="hold-btn" id="homeBackBtn" aria-label="Về màn hình chính">
+    🏠
+    <svg class="ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="24" /></svg>
+  </button>
+  <button class="hold-btn" id="gearBtn" aria-label="Cài đặt ba mẹ">
+    ⚙
+    <svg class="ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="24" /></svg>
+  </button>
+
+  <div id="stickerToast">⭐ Tuyệt vời! Thêm 1 Sticker mới!</div>
+
+  <!-- Modal Bảng Sticker Chung -->
+  <div class="modal-backdrop" id="stickerModal">
+    <div class="modal-card">
+      <h2>Bảng Sticker Của 2 Bé ⭐</h2>
+      <div class="sticker-grid" id="stickerGrid"></div>
+      <div class="modal-actions">
+        <button class="btn-action" id="closeStickerBtn">Chơi tiếp nào!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Góc Ba Mẹ -->
+  <div class="modal-backdrop" id="parentModal">
+    <div class="modal-card">
+      <h2>Góc Ba Mẹ</h2>
+      <label class="setting-row">
+        <span>Âm thanh & Nhạc</span>
+        <input type="checkbox" id="optSound" checked />
+      </label>
+      <label class="setting-row">
+        <span>Rung phản hồi (Capacitor)</span>
+        <input type="checkbox" id="optHaptics" checked />
+      </label>
+      <div class="setting-row" style="flex-direction:column; align-items:flex-start;">
+        <span>Hẹn giờ "Chúc Bé Ngủ Ngon": <b id="timerStatusText">Đang tắt</b></span>
+        <div class="timer-pills" id="timerPills">
+          <button class="timer-btn active" data-min="0">Tắt</button>
+          <button class="timer-btn" data-min="5">5 phút</button>
+          <button class="timer-btn" data-min="10">10 phút</button>
+          <button class="timer-btn" data-min="15">15 phút</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-action btn-sleep" id="sleepNowBtn">Ngủ ngon ngay</button>
+        <button class="btn-action btn-danger" id="resetStickersBtn">Xóa Sticker</button>
+        <button class="btn-action" id="closeParentBtn">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Màn hình đi ngủ nhẹ nhàng -->
+  <div id="sleepOverlay">
+    <div class="sleep-moon">🌙</div>
+    <div class="sleep-text">Chúc hai bé ngủ ngon!</div>
+    <div class="sleep-sub">🐻 Gấu & Thỏ 🐰 cũng đi ngủ rồi nhé zZz...<br/>(Ba mẹ giữ nút ⚙ ở góc trên phải 2 giây để mở lại)</div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const startOverlay = document.getElementById("startOverlay");
+      const startBtn = document.getElementById("startBtn");
+      const homeScreen = document.getElementById("homeScreen");
+      const homeBackBtn = document.getElementById("homeBackBtn");
+      const gearBtn = document.getElementById("gearBtn");
+      const stickerToast = document.getElementById("stickerToast");
+      const stickerModal = document.getElementById("stickerModal");
+      const stickerGrid = document.getElementById("stickerGrid");
+      const stickerCountText = document.getElementById("stickerCountText");
+      const parentModal = document.getElementById("parentModal");
+      const sleepOverlay = document.getElementById("sleepOverlay");
+      const timerStatusText = document.getElementById("timerStatusText");
+
+      // =========================================================
+      // 1. NATIVE CAPACITOR BRIDGE + STORAGE + STICKERS
+      // =========================================================
+      const STICKERS = ["🍎", "🍓", "🐻", "🐰", "🐸", "🦋", "🦖", "🦄", "🚚", "🎹", "🎈", "⭐"];
+      const STORAGE_KEY = "toybox_2be_state_v1";
+
+      const appState = {
+        started: false,
+        activeGame: null, // null = Home | 'ball' | 'harvest' | 'soup' | 'draw' | 'band' | 'bubble'
+        sound: true,
+        haptics: true,
+        unlockedStickers: 0,
+        sleepRemainingSec: 0, // 0 = tắt
+        isSleeping: false,
+      };
+
+      const Native = {
+        async setup() {
+          try {
+            const p = window.Capacitor?.Plugins;
+            if (!p) return;
+            await p.ScreenOrientation?.lock?.({ orientation: "landscape" });
+            await p.KeepAwake?.keepAwake?.();
+            await p.SystemBars?.hide?.();
+            await p.StatusBar?.hide?.();
+          } catch (_) {}
+        },
+        haptic(style = "LIGHT") {
+          if (!appState.haptics) return;
+          try {
+            const h = window.Capacitor?.Plugins?.Haptics;
+            if (!h) return;
+            if (style === "SELECTION") h.selectionChanged?.();
+            else h.impact?.({ style });
+          } catch (_) {}
+        },
+        async loadSaved() {
+          try {
+            let raw = localStorage.getItem(STORAGE_KEY);
+            const pref = window.Capacitor?.Plugins?.Preferences;
+            if (pref) {
+              const res = await pref.get({ key: STORAGE_KEY });
+              if (res?.value) raw = res.value;
+            }
+            if (raw) {
+              const data = JSON.parse(raw);
+              if (typeof data.unlockedStickers === "number") {
+                appState.unlockedStickers = Math.min(STICKERS.length, Math.max(0, data.unlockedStickers));
+              }
+              if (typeof data.sound === "boolean") appState.sound = data.sound;
+              if (typeof data.haptics === "boolean") appState.haptics = data.haptics;
+            }
+          } catch (_) {}
+          document.getElementById("optSound").checked = appState.sound;
+          document.getElementById("optHaptics").checked = appState.haptics;
+          refreshStickerUI();
+        },
+        async save() {
+          const payload = JSON.stringify({
+            unlockedStickers: appState.unlockedStickers,
+            sound: appState.sound,
+            haptics: appState.haptics,
+          });
+          try {
+            localStorage.setItem(STORAGE_KEY, payload);
+            const pref = window.Capacitor?.Plugins?.Preferences;
+            if (pref) await pref.set({ key: STORAGE_KEY, value: payload });
+          } catch (_) {}
+        },
+      };
+
+      let toastTimer = null;
+      function awardSticker() {
+        if (appState.unlockedStickers < STICKERS.length) {
+          appState.unlockedStickers++;
+          Native.save();
+          refreshStickerUI();
+          stickerToast.textContent = `${STICKERS[appState.unlockedStickers - 1]} Tuyệt vời! Mở khóa Sticker mới!`;
+        } else {
+          stickerToast.textContent = "⭐ Hai bé chơi giỏi quá!";
+        }
+        stickerToast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => stickerToast.classList.remove("show"), 2500);
+      }
+
+      function refreshStickerUI() {
+        stickerCountText.textContent = `${appState.unlockedStickers}/${STICKERS.length}`;
+        stickerGrid.innerHTML = "";
+        STICKERS.forEach((em, idx) => {
+          const el = document.createElement("div");
+          el.className = "sticker-slot" + (idx < appState.unlockedStickers ? " unlocked" : "");
+          el.textContent = em;
+          if (idx < appState.unlockedStickers) {
+            el.addEventListener("pointerdown", () => {
+              AudioEngine.playChime(idx);
+              Native.haptic("LIGHT");
+            });
+          }
+          stickerGrid.appendChild(el);
+        });
+      }
+
+      // =========================================================
+      // 2. AUDIO ENGINE DÙNG CHUNG (WEB AUDIO API)
+      // =========================================================
+      const AudioEngine = {
+        ctx: null,
+        master: null,
+        noiseBuf: null,
+        NOTES: [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5],
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+            const comp = this.ctx.createDynamicsCompressor();
+            comp.threshold.setValueAtTime(-16, this.ctx.currentTime);
+            comp.ratio.setValueAtTime(6, this.ctx.currentTime);
+            this.master = this.ctx.createGain();
+            this.master.gain.setValueAtTime(0.45, this.ctx.currentTime);
+            this.master.connect(comp);
+            comp.connect(this.ctx.destination);
+
+            const len = Math.floor(this.ctx.sampleRate * 0.2);
+            this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const ch = this.noiseBuf.getChannelData(0);
+            for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+          }
+          if (this.ctx.state === "suspended") this.ctx.resume();
+          try {
+            const b = this.ctx.createBuffer(1, 1, 22050);
+            const s = this.ctx.createBufferSource();
+            s.buffer = b;
+            s.connect(this.ctx.destination);
+            s.start(0);
+          } catch (_) {}
+        },
+        tone(f1, f2, dur, type = "sine", vol = 0.28, delay = 0) {
+          if (!appState.sound || !this.ctx || !this.master) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f1, now);
+          if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(45, f2), now + dur);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(vol, now + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        },
+        playChime(step = 0) {
+          const n = this.NOTES[step % this.NOTES.length];
+          this.tone(n, n * 1.05, 0.16, "triangle", 0.28, 0);
+        },
+        playFanfare() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.tone(n, n * 1.03, 0.22, "triangle", 0.26, i * 0.065));
+        },
+        playLullaby() {
+          [523.25, 440, 392, 329.63, 261.63].forEach((n, i) => this.tone(n, n, 0.45, "sine", 0.18, i * 0.35));
+        },
+        playNoise(vol = 0.25) {
+          if (!appState.sound || !this.ctx || !this.master || !this.noiseBuf) return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = "highpass";
+          flt.frequency.setValueAtTime(4200, now);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(vol, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          src.connect(flt); flt.connect(g); g.connect(this.master);
+          src.start(now); src.stop(now + 0.17);
+        },
+      };
+
+      // =========================================================
+      // 3. TIỆN ÍCH ĐỒ HỌA DÙNG CHUNG
+      // =========================================================
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = 1;
+
+      const Gfx = {
+        lerp: (a, b, t) => a + (b - a) * t,
+        lerpAngle(a, b, t) {
+          let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+          if (d < -Math.PI) d += Math.PI * 2;
+          return a + d * t;
+        },
+        roundRect(c, x, y, w, h, r) {
+          const rad = Math.min(r, w / 2, h / 2);
+          c.beginPath();
+          c.moveTo(x + rad, y);
+          c.arcTo(x + w, y, x + w, y + h, rad);
+          c.arcTo(x + w, y + h, x, y + h, rad);
+          c.arcTo(x, y + h, x, y, rad);
+          c.arcTo(x, y, x + w, y, rad);
+          c.closePath();
+        },
+        drawBear(x, y, r, bounce = 0, blush = 0, rot = 0) {
+          ctx.save();
+          const jump = Math.sin(bounce * Math.PI) * 10;
+          ctx.translate(x, y - jump);
+          if (rot) ctx.rotate(rot);
+          const s = r / 36;
+          ctx.scale(s, s);
+          ctx.fillStyle = "#8D6E63";
+          ctx.beginPath(); ctx.arc(-22, -20, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(22, -20, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#D7CCC8";
+          ctx.beginPath(); ctx.arc(-22, -20, 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(22, -20, 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#8D6E63";
+          ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#EFEBE9";
+          ctx.beginPath(); ctx.ellipse(0, 8, 13, 10, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#3E2723";
+          ctx.beginPath(); ctx.ellipse(0, 4, 4.5, 3, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(-10, -4, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(10, -4, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(255,100,100,${0.45 + blush * 0.45})`;
+          ctx.beginPath(); ctx.arc(-17, 4, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(17, 4, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        },
+        drawBunny(x, y, r, bounce = 0, blush = 0, rot = 0) {
+          ctx.save();
+          const jump = Math.sin(bounce * Math.PI) * 10;
+          ctx.translate(x, y + (rot ? jump : -jump));
+          if (rot) ctx.rotate(rot);
+          const s = r / 36;
+          ctx.scale(s, s);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.beginPath(); ctx.ellipse(-11, -30, 7.5, 18, -0.15, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(11, -30, 7.5, 18, 0.15, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#F8BBD0";
+          ctx.beginPath(); ctx.ellipse(-11, -30, 3.8, 12, -0.15, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(11, -30, 3.8, 12, 0.15, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#37474F";
+          ctx.beginPath(); ctx.arc(-9, -4, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(9, -4, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#F48FB1";
+          ctx.beginPath(); ctx.arc(0, 4, 3.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(244,100,140,${0.4 + blush * 0.45})`;
+          ctx.beginPath(); ctx.arc(-16, 5, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(16, 5, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        },
+        drawFlower(x, y, r, col) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.fillStyle = col;
+          for (let i = 0; i < 5; i++) {
+            const a = (i * Math.PI * 2) / 5;
+            ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6, r * 0.44, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = "#FDD835";
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        },
+      };
+
+      const Particles = {
+        list: [],
+        clear() { this.list.length = 0; },
+        burst(x, y, count, palette = ["#FF595E", "#FFCA3A", "#8AC926", "#1982C4", "#9B5DE5"], kind = "dot") {
+          for (let i = 0; i < count; i++) {
+            const a = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+            const spd = kind === "heart" ? 35 + Math.random() * 60 : 65 + Math.random() * 155;
+            this.list.push({
+              x, y,
+              vx: kind === "heart" ? (Math.random() - 0.5) * 45 : Math.cos(a) * spd,
+              vy: kind === "heart" ? -60 - Math.random() * 50 : Math.sin(a) * spd - 25,
+              g: kind === "heart" ? -10 : 120,
+              size: kind === "heart" ? 13 : 5 + Math.random() * 5,
+              color: kind === "heart" ? "#FF5252" : palette[i % palette.length],
+              kind,
+              glyph: kind === "note" ? (i % 2 === 0 ? "♪" : "♫") : "❤",
+              life: 0,
+              maxLife: kind === "heart" ? 1.0 : 0.6 + Math.random() * 0.35,
+            });
+          }
+        },
+        update(dt) {
+          for (let i = this.list.length - 1; i >= 0; i--) {
+            const p = this.list[i];
+            p.life += dt;
+            if (p.life >= p.maxLife) this.list.splice(i, 1);
+            else { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+          }
+        },
+        render() {
+          for (const p of this.list) {
+            const alpha = 1 - p.life / p.maxLife;
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = p.color;
+            if (p.kind === "heart" || p.kind === "note") {
+              ctx.font = `bold ${p.size + 4}px system-ui`;
+              ctx.textAlign = "center"; ctx.textBaseline = "middle";
+              ctx.fillText(p.glyph, p.x, p.y);
+            } else {
+              ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.5 + alpha * 0.5), 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          }
+        },
+      };
+
+      // =========================================================
+      // 4. CÁC MINI-GAME SCENES (6 GAMES)
+      // =========================================================
+
+      // --- GAME 1: CHUYỀN BÓNG & ĐẨY XE 180° ---
+      const BallScene = {
+        FORMS: ["ball", "ladybug", "butterfly", "car"],
+        COLORS: ["#FF6B6B", "#FFB703", "#4D96FF", "#FF70A6", "#9B5DE5"],
+        turn: "A", phase: "waiting", formIdx: 0, colIdx: 0, passes: 0,
+        time: 0, bounceA: 0, bounceB: 0, gateGlow: 0,
+        toy: { x: 0, y: 0, sx: 0, sy: 0, tx: 0, ty: 0, px: 0, py: 0, t: 0, dur: 1.4, ang: 0, roll: 0, sxS: 1, syS: 1, wave: 0, crossed: false, idle: 0, cd: 0 },
+        ptrs: new Map(),
+        lay() {
+          const m = Math.min(W, H);
+          return { m, r: Math.max(28, Math.min(58, m * 0.082)), yA: H * 0.74, yB: H * 0.26, bA: H * 0.90, bB: H * 0.10, gateY: H * 0.5, side: Math.max(36, W * 0.08) };
+        },
+        init() {
+          const l = this.lay();
+          this.turn = "A"; this.phase = "waiting"; this.formIdx = 0; this.colIdx = 0; this.passes = 0;
+          this.ptrs.clear();
+          Object.assign(this.toy, { x: W * 0.5, y: l.yA, px: W * 0.5, py: l.yA, ang: 0, roll: 0, sxS: 1, syS: 1, idle: 0, cd: 0 });
+        },
+        resize() {
+          const l = this.lay();
+          if (this.phase === "waiting") {
+            this.toy.x = W * 0.5;
+            this.toy.y = this.turn === "A" ? l.yA : l.yB;
+          }
+        },
+        reflectX(v, min, max) {
+          const span = max - min;
+          if (span <= 0) return min;
+          const per = span * 2;
+          let off = ((v - min) % per + per) % per;
+          return off <= span ? min + off : max - (off - span);
+        },
+        launch(dx = 0, dy = 0) {
+          if (this.phase !== "waiting") return;
+          const l = this.lay();
+          const t = this.toy;
+          this.phase = "moving";
+          t.sx = t.x; t.sy = t.y; t.px = t.x; t.py = t.y; t.t = 0; t.crossed = false; t.idle = 0;
+          t.dur = this.FORMS[this.formIdx] === "butterfly" ? 1.6 : 1.35;
+          t.ty = this.turn === "A" ? l.yB : l.yA;
+          if (Math.hypot(dx, dy) > 22) {
+            const slope = dx / Math.max(40, Math.abs(dy));
+            t.tx = t.sx + Math.max(-W * 0.8, Math.min(W * 0.8, slope * Math.abs(t.ty - t.sy)));
+          } else {
+            t.tx = Math.max(W * 0.25, Math.min(W * 0.75, W * 0.5 + (Math.random() - 0.5) * W * 0.26));
+          }
+          t.wave = this.FORMS[this.formIdx] === "butterfly" ? Math.min(50, W * 0.08) : 0;
+          t.sxS = 1.3; t.syS = 0.72;
+          this.colIdx = (this.colIdx + 1) % this.COLORS.length;
+          Particles.burst(t.x, t.y, 10, ["#FFF59D", "#FFFFFF"]);
+          const base = this.turn === "A" ? 330 : 392;
+          AudioEngine.tone(base, base * 1.45, 0.14, "sine", 0.34, 0);
+          Native.haptic("LIGHT");
+        },
+        onDown(x, y, id) {
+          const l = this.lay();
+          if (Math.hypot(x - W * 0.5, y - l.bA) < 48) { this.bounceA = 1; AudioEngine.tone(320, 440, 0.12); return; }
+          if (Math.hypot(x - W * 0.5, y - l.bB) < 48) { this.bounceB = 1; AudioEngine.tone(520, 680, 0.12); return; }
+          if (Math.hypot(x - this.toy.x, y - this.toy.y) <= l.r * 1.7) {
+            if (this.phase === "moving") { this.toy.sxS = 1.12; this.toy.syS = 0.9; AudioEngine.tone(240, 190, 0.08, "sine", 0.14); return; }
+            const okA = this.turn === "A" && y >= l.gateY - 25;
+            const okB = this.turn === "B" && y <= l.gateY + 25;
+            if (okA || okB) {
+              this.toy.sxS = 1.22; this.toy.syS = 0.82;
+              this.ptrs.set(id, { sx: x, sy: y, x, y, el: 0 });
+            }
+          }
+        },
+        onMove(x, y, id) {
+          const p = this.ptrs.get(id);
+          if (!p) return;
+          p.x = x; p.y = y;
+          const dx = x - p.sx, dy = y - p.sy;
+          const fwd = this.turn === "A" ? -dy : dy;
+          if (fwd > 26 || Math.hypot(dx, dy) > 42) { this.ptrs.delete(id); this.launch(dx, dy); }
+        },
+        onUp(x, y, id) {
+          const p = this.ptrs.get(id);
+          if (!p) return;
+          this.ptrs.delete(id);
+          if (this.phase === "waiting") this.launch(p.x - p.sx, p.y - p.sy);
+        },
+        update(dt) {
+          this.time += dt;
+          const l = this.lay();
+          const t = this.toy;
+          for (const [id, p] of this.ptrs) {
+            p.el += dt;
+            if (p.el >= 0.16 && this.phase === "waiting") { this.ptrs.delete(id); this.launch(p.x - p.sx, p.y - p.sy); break; }
+          }
+          t.sxS = Gfx.lerp(t.sxS, 1, Math.min(1, dt * 14));
+          t.syS = Gfx.lerp(t.syS, 1, Math.min(1, dt * 14));
+          this.bounceA = Math.max(0, this.bounceA - dt * 2.4);
+          this.bounceB = Math.max(0, this.bounceB - dt * 2.4);
+          this.gateGlow = Math.max(0, this.gateGlow - dt * 1.6);
+
+          if (this.phase === "moving") {
+            t.t += dt / t.dur;
+            const p = Math.min(1, t.t);
+            const e = 1 - Math.pow(1 - p, 3);
+            const minX = l.side + l.r, maxX = W - l.side - l.r;
+            const nx = this.reflectX(Gfx.lerp(t.sx, t.tx, e) + t.wave * Math.sin(p * Math.PI * 3), minX, maxX);
+            const ny = Gfx.lerp(t.sy, t.ty, e);
+            const dx = nx - t.px, dy = ny - t.py, step = Math.hypot(dx, dy);
+            if (step > 0.4) {
+              t.ang = Gfx.lerpAngle(t.ang, Math.atan2(dy, dx) + Math.PI / 2, Math.min(1, dt * 14));
+              t.roll += step * 0.035;
+            }
+            t.px = t.x; t.py = t.y; t.x = nx; t.y = ny;
+
+            const crossed = this.turn === "A" ? t.y <= l.gateY : t.y >= l.gateY;
+            if (!t.crossed && crossed) {
+              t.crossed = true; this.gateGlow = 1;
+              this.formIdx = (this.formIdx + 1) % this.FORMS.length;
+              t.wave = this.FORMS[this.formIdx] === "butterfly" ? Math.min(50, W * 0.08) : 0;
+              t.sxS = 1.36; t.syS = 0.7;
+              Particles.burst(t.x, l.gateY, 16);
+              AudioEngine.playFanfare();
+              Native.haptic("SELECTION");
+            }
+            if (p >= 1) {
+              this.phase = "waiting";
+              this.turn = this.turn === "A" ? "B" : "A";
+              t.ang = this.turn === "A" ? 0 : Math.PI;
+              t.idle = 0; t.cd = 0;
+              if (this.turn === "A") this.bounceA = 1; else this.bounceB = 1;
+              this.passes++;
+              if (this.passes % 6 === 0) awardSticker();
+              AudioEngine.playChime(this.turn === "A" ? 1 : 3);
+            }
+          } else {
+            t.idle += dt;
+            if (t.idle > 5) {
+              t.cd -= dt;
+              if (t.cd <= 0) { t.cd = 4.5; t.sxS = 1.18; t.syS = 0.85; AudioEngine.tone(440, 523, 0.14); }
+            }
+          }
+        },
+        render() {
+          const l = this.lay();
+          const g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, "#A5D6A7"); g.addColorStop(0.5, "#81C784"); g.addColorStop(1, "#A5D6A7");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+          const rw = Math.min(W * 0.56, 480);
+          ctx.fillStyle = "rgba(255,243,224,0.45)";
+          Gfx.roundRect(ctx, (W - rw) / 2, H * 0.14, rw, H * 0.72, 42); ctx.fill();
+
+          // Thảm đón
+          [[l.yB, "#FFECB3", this.turn === "B"], [l.yA, "#E1F5FE", this.turn === "A"]].forEach(([cy, col, act]) => {
+            ctx.fillStyle = col;
+            ctx.strokeStyle = act && this.phase === "waiting" ? "#FFD54F" : "rgba(255,255,255,0.75)";
+            ctx.lineWidth = act && this.phase === "waiting" ? 6 : 3;
+            Gfx.roundRect(ctx, W * 0.5 - Math.min(W * 0.25, 160), cy - H * 0.09, Math.min(W * 0.5, 320), H * 0.18, 28);
+            ctx.fill(); ctx.stroke();
+          });
+
+          // Rào hoa 2 bên
+          ctx.fillStyle = "#558B2F";
+          ctx.fillRect(0, 0, l.side * 0.55, H); ctx.fillRect(W - l.side * 0.55, 0, l.side * 0.55, H);
+          for (let i = 0; i < 7; i++) {
+            const fy = H * (0.14 + (i / 6) * 0.72);
+            const sw = Math.sin(this.time * 2 + i) * 2.5;
+            Gfx.drawFlower(l.side * 0.58 + sw, fy, 10, "#FFF59D");
+            Gfx.drawFlower(W - l.side * 0.58 - sw, fy, 10, "#FFAB91");
+          }
+
+          // Cổng cầu vồng giữa
+          const bands = ["#FF595E", "#FFCA3A", "#8AC926", "#1982C4", "#9B5DE5"];
+          ctx.save(); ctx.globalAlpha = 0.55 + this.gateGlow * 0.45;
+          bands.forEach((c, i) => {
+            ctx.strokeStyle = c; ctx.lineWidth = 6; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(l.side * 0.7, l.gateY + (i - 2) * 5);
+            ctx.quadraticCurveTo(W * 0.5, l.gateY - 14 + (i - 2) * 5, W - l.side * 0.7, l.gateY + (i - 2) * 5);
+            ctx.stroke();
+          });
+          ctx.restore();
+
+          // Thú 2 đầu
+          const bs = Math.min(40, H * 0.065);
+          Gfx.drawBunny(W * 0.5, l.bB, bs, this.bounceB, 0, Math.PI);
+          Gfx.drawBear(W * 0.5, l.bA, bs, this.bounceA, 0, 0);
+
+          // Đồ chơi
+          const t = this.toy, r = l.r, f = this.FORMS[this.formIdx], col = this.COLORS[this.colIdx];
+          if (this.phase === "waiting") {
+            const p = (Math.sin(this.time * 4.5) + 1) * 0.5;
+            ctx.strokeStyle = `rgba(255,255,255,${0.4 + p * 0.5})`; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(t.x, t.y, r + 10 + p * 10, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.save(); ctx.translate(t.x, t.y); ctx.scale(t.sxS, t.syS);
+          if (f === "ball") {
+            ctx.rotate(t.roll);
+            ctx.fillStyle = col; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "rgba(255,255,255,0.85)";
+            ctx.beginPath(); ctx.arc(-r * 0.4, -r * 0.25, r * 0.2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(r * 0.35, r * 0.3, r * 0.16, 0, Math.PI * 2); ctx.fill();
+          } else if (f === "ladybug") {
+            ctx.rotate(t.ang + (this.phase === "moving" ? Math.sin(this.time * 18) * 0.08 : 0));
+            ctx.fillStyle = "#263238"; ctx.beginPath(); ctx.arc(0, -r * 0.6, r * 0.4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#E53935"; ctx.beginPath(); ctx.ellipse(0, r * 0.08, r * 0.8, r * 0.88, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#263238";
+            [[-0.35, -0.15], [0.35, -0.15], [-0.4, 0.35], [0.4, 0.35]].forEach(([px, py]) => {
+              ctx.beginPath(); ctx.arc(px * r, py * r, r * 0.15, 0, Math.PI * 2); ctx.fill();
+            });
+          } else if (f === "butterfly") {
+            ctx.rotate(t.ang);
+            const fl = 0.65 + 0.35 * Math.sin(this.time * 14);
+            ctx.save(); ctx.scale(fl, 1); ctx.fillStyle = col; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 3;
+            [-1, 1].forEach((sx) => {
+              ctx.beginPath(); ctx.ellipse(sx * r * 0.55, -r * 0.15, r * 0.58, r * 0.44, sx * -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              ctx.beginPath(); ctx.ellipse(sx * r * 0.42, r * 0.4, r * 0.42, r * 0.34, sx * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            });
+            ctx.restore();
+            ctx.fillStyle = "#3E2723"; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.16, r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.rotate(t.ang);
+            ctx.fillStyle = "#263238";
+            [[-0.65, -0.45], [0.65, -0.45], [-0.65, 0.45], [0.65, 0.45]].forEach(([wx, wy]) => {
+              Gfx.roundRect(ctx, wx * r - r * 0.13, wy * r - r * 0.18, r * 0.26, r * 0.36, 4); ctx.fill();
+            });
+            ctx.fillStyle = col; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 3;
+            Gfx.roundRect(ctx, -r * 0.6, -r * 0.9, r * 1.2, r * 1.8, r * 0.3); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#E1F5FE"; Gfx.roundRect(ctx, -r * 0.42, -r * 0.52, r * 0.84, r * 0.45, 6); ctx.fill();
+          }
+          ctx.restore();
+        },
+      };
+
+      // --- GAME 2: ĐÔI BẠN THU HOẠCH & DỌN PHÒNG ---
+      const HarvestScene = {
+        FRUITS: ["apple", "banana", "orange", "strawberry"],
+        ROOMS: ["block", "duck", "toycar", "ball"],
+        theme: "fruit", phase: "playing", time: 0,
+        lCount: 0, rCount: 0, cheers: 0, treeB: 0, bearB: 0, bunnyB: 0, bL: 0, bR: 0,
+        celTime: 0, truckX: -200, horn: false, loaded: false, nextFw: 0,
+        items: [], drags: new Map(), parcels: [],
+        lay() {
+          const m = Math.min(W, H);
+          return {
+            m, r: Math.max(22, Math.min(44, m * 0.065)), bR: Math.max(36, Math.min(64, m * 0.095)),
+            roadY: H * 0.54, roadH: Math.max(52, H * 0.14),
+            treeX: W * 0.5, treeY: H * 0.28, treeR: Math.max(46, Math.min(78, m * 0.11)),
+            bearX: W * 0.10, bunnyX: W * 0.90, buddyY: H * 0.80,
+            bLX: W * 0.28, bRX: W * 0.72, bY: H * 0.79,
+          };
+        },
+        slotPos(side, idx) {
+          const L = [[0.13, 0.20], [0.31, 0.19], [0.14, 0.39], [0.32, 0.38]];
+          const R = [[0.69, 0.19], [0.87, 0.20], [0.68, 0.38], [0.86, 0.39]];
+          const [rx, ry] = (side === "L" ? L : R)[idx];
+          return { x: rx * W, y: ry * H };
+        },
+        init() { this.theme = "fruit"; this.setupRound(); },
+        setupRound() {
+          this.items.length = 0; this.drags.clear(); this.parcels.length = 0;
+          this.phase = "playing"; this.lCount = 0; this.rCount = 0; this.celTime = 0;
+          this.truckX = -200; this.horn = false; this.loaded = false;
+          const types = this.theme === "fruit" ? this.FRUITS : this.ROOMS;
+          let id = 1;
+          ["L", "R"].forEach((s) => {
+            for (let i = 0; i < 4; i++) {
+              const p = this.slotPos(s, i);
+              this.items.push({ id: id++, side: s, slot: i, kind: types[i], hx: p.x, hy: p.y, x: p.x, y: p.y, sx: p.x, sy: p.y, t: 0, sc: 0, st: "idle" });
+            }
+          });
+        },
+        resize() {
+          for (const it of this.items) {
+            const p = this.slotPos(it.side, it.slot);
+            it.hx = p.x; it.hy = p.y;
+            if (it.st === "idle") { it.x = p.x; it.y = p.y; }
+          }
+        },
+        collect(it) {
+          if (it.st === "collected") return;
+          it.st = "collected";
+          const l = this.lay();
+          const bx = it.side === "L" ? l.bLX : l.bRX;
+          if (it.side === "L") { this.lCount++; this.bL = 1; this.bearB = 1; AudioEngine.playChime(this.lCount); }
+          else { this.rCount++; this.bR = 1; this.bunnyB = 1; AudioEngine.playChime(this.rCount); }
+          Particles.burst(bx, l.bY - 10, 12);
+          Native.haptic("MEDIUM");
+          if (this.lCount >= 4 && this.rCount >= 4) {
+            this.phase = "celebrating"; this.celTime = 0; this.nextFw = 1.05;
+            AudioEngine.tone(349, 349, 0.14, "triangle", 0.25, 0);
+            AudioEngine.tone(440, 440, 0.22, "triangle", 0.28, 0.16);
+          }
+        },
+        onDown(x, y, id) {
+          const l = this.lay();
+          if (Math.hypot(x - l.treeX, y - l.treeY) <= l.treeR * 1.15) {
+            this.treeB = 1; this.cheers++;
+            if (this.lCount >= 4) this.bearB = 1;
+            if (this.rCount >= 4) this.bunnyB = 1;
+            Particles.burst(l.treeX, l.treeY - 12, 14);
+            AudioEngine.playChime(this.cheers);
+            Native.haptic("SELECTION");
+            return;
+          }
+          if (this.phase !== "playing") return;
+          let best = null, bd = Infinity;
+          for (const it of this.items) {
+            if (it.st !== "idle") continue;
+            const d = Math.hypot(x - it.x, y - it.y);
+            if (d <= l.r * 1.65 && d < bd) { best = it; bd = d; }
+          }
+          if (best) {
+            best.st = "dragging";
+            this.drags.set(id, { it: best, ox: best.x - x, oy: best.y - y, sx: x, sy: y, ts: performance.now() });
+            AudioEngine.tone(410, 520, 0.08, "sine", 0.22);
+            Native.haptic("LIGHT");
+          }
+        },
+        onMove(x, y, id) {
+          const d = this.drags.get(id);
+          if (!d || d.it.st !== "dragging") return;
+          const l = this.lay(), it = d.it;
+          const minX = it.side === "L" ? l.r + 10 : W * 0.51;
+          const maxX = it.side === "L" ? W * 0.49 : W - l.r - 10;
+          it.x = Math.max(minX, Math.min(maxX, x + d.ox));
+          it.y = Math.max(l.r + 10, Math.min(H - l.r - 10, y + d.oy));
+          const bx = it.side === "L" ? l.bLX : l.bRX;
+          if (Math.hypot(it.x - bx, it.y - l.bY) <= l.bR * 1.65) { this.drags.delete(id); this.collect(it); }
+        },
+        onUp(x, y, id, isCancel) {
+          const d = this.drags.get(id);
+          if (!d) return;
+          this.drags.delete(id);
+          const it = d.it;
+          if (it.st !== "dragging") return;
+          const l = this.lay();
+          const bx = it.side === "L" ? l.bLX : l.bRX;
+          if (Math.hypot(it.x - bx, it.y - l.bY) <= l.bR * 1.75) { this.collect(it); return; }
+          if (!isCancel && Math.hypot(x - d.sx, y - d.sy) < 18 && performance.now() - d.ts < 360) {
+            it.st = "hopping"; it.sx = it.x; it.sy = it.y; it.t = 0;
+          } else {
+            it.st = "returning"; it.sx = it.x; it.sy = it.y; it.t = 0;
+          }
+        },
+        update(dt) {
+          this.time += dt;
+          const l = this.lay();
+          this.treeB = Math.max(0, this.treeB - dt * 2.8);
+          this.bearB = Math.max(0, this.bearB - dt * 2.4);
+          this.bunnyB = Math.max(0, this.bunnyB - dt * 2.4);
+          this.bL = Math.max(0, this.bL - dt * 3);
+          this.bR = Math.max(0, this.bR - dt * 3);
+
+          for (const it of this.items) {
+            if (it.sc < 1) it.sc = Math.min(1, it.sc + dt * 4.5);
+            if (it.st === "hopping") {
+              it.t = Math.min(1, it.t + dt * 2.4);
+              const bx = it.side === "L" ? l.bLX : l.bRX;
+              const e = 1 - Math.pow(1 - it.t, 2);
+              it.x = Gfx.lerp(it.sx, bx, e);
+              it.y = Gfx.lerp(it.sy, l.bY, e) - Math.sin(it.t * Math.PI) * 65;
+              if (it.t >= 1) this.collect(it);
+            } else if (it.st === "returning") {
+              it.t = Math.min(1, it.t + dt * 3.5);
+              const e = 1 - Math.pow(1 - it.t, 3);
+              it.x = Gfx.lerp(it.sx, it.hx, e); it.y = Gfx.lerp(it.sy, it.hy, e);
+              if (it.t >= 1) { it.x = it.hx; it.y = it.hy; it.st = "idle"; }
+            }
+          }
+
+          if (this.phase === "celebrating") {
+            this.celTime += dt;
+            const ct = this.celTime;
+            if (ct < 1.1) this.truckX = Gfx.lerp(-160, W * 0.5, 1 - Math.pow(1 - ct / 1.1, 3));
+            else if (ct < 2.2) {
+              this.truckX = W * 0.5;
+              if (!this.loaded) {
+                this.loaded = true;
+                const types = this.theme === "fruit" ? this.FRUITS : this.ROOMS;
+                types.forEach((k, i) => {
+                  this.parcels.push({ k, sx: l.bLX, sy: l.bY - 12, tx: W * 0.5 - 14, ty: l.roadY - 24, t: -i * 0.1 });
+                  this.parcels.push({ k, sx: l.bRX, sy: l.bY - 12, tx: W * 0.5 - 14, ty: l.roadY - 24, t: -i * 0.1 });
+                });
+              }
+              for (const fp of this.parcels) fp.t = Math.min(1, fp.t + dt * 1.7);
+            } else if (ct < 3.6) {
+              if (!this.horn) {
+                this.horn = true;
+                awardSticker();
+                AudioEngine.tone(349, 349, 0.14, "triangle", 0.25, 0);
+                AudioEngine.tone(440, 440, 0.22, "triangle", 0.28, 0.16);
+              }
+              const p = (ct - 2.2) / 1.4;
+              this.truckX = Gfx.lerp(W * 0.5, W + 190, p * p);
+            } else {
+              this.theme = this.theme === "fruit" ? "room" : "fruit";
+              this.setupRound();
+            }
+            if (ct >= this.nextFw && ct < 3.3) {
+              this.nextFw += 0.42;
+              Particles.burst(W * (0.2 + Math.random() * 0.6), H * (0.15 + Math.random() * 0.25), 20);
+              this.bearB = 1; this.bunnyB = 1;
+              AudioEngine.tone(640, 1100, 0.18, "sine", 0.2);
+            }
+          }
+        },
+        drawGlyph(k, x, y, r, sc = 1) {
+          if (sc <= 0.01) return;
+          ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+          if (k === "apple") {
+            ctx.fillStyle = "#E53935"; ctx.beginPath(); ctx.arc(-r * 0.16, 0, r * 0.62, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(r * 0.16, 0, r * 0.62, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#66BB6A"; ctx.beginPath(); ctx.ellipse(r * 0.2, -r * 0.65, r * 0.24, r * 0.13, -0.4, 0, Math.PI * 2); ctx.fill();
+          } else if (k === "banana") {
+            ctx.strokeStyle = "#FDD835"; ctx.lineWidth = r * 0.5; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.arc(-r * 0.15, -r * 0.1, r * 0.7, 0.2, Math.PI * 0.85); ctx.stroke();
+          } else if (k === "orange") {
+            ctx.fillStyle = "#FB8C00"; ctx.beginPath(); ctx.arc(0, 0, r * 0.76, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#43A047"; ctx.beginPath(); ctx.ellipse(0, -r * 0.75, r * 0.2, r * 0.11, 0.2, 0, Math.PI * 2); ctx.fill();
+          } else if (k === "strawberry") {
+            ctx.fillStyle = "#EC407A"; ctx.beginPath();
+            ctx.moveTo(0, r * 0.8); ctx.quadraticCurveTo(-r * 0.82, r * 0.1, -r * 0.55, -r * 0.45);
+            ctx.quadraticCurveTo(0, -r * 0.65, r * 0.55, -r * 0.45); ctx.quadraticCurveTo(r * 0.82, r * 0.1, 0, r * 0.8); ctx.fill();
+            ctx.fillStyle = "#66BB6A"; ctx.beginPath(); ctx.ellipse(0, -r * 0.52, r * 0.42, r * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+          } else if (k === "block") {
+            ctx.fillStyle = "#42A5F5"; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 3;
+            Gfx.roundRect(ctx, -r * 0.62, -r * 0.62, r * 1.24, r * 1.24, 10); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#FFF59D"; ctx.beginPath(); ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2); ctx.fill();
+          } else if (k === "duck") {
+            ctx.fillStyle = "#FFCA28"; ctx.beginPath(); ctx.ellipse(0, r * 0.18, r * 0.66, r * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(-r * 0.2, -r * 0.3, r * 0.36, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#FF7043"; ctx.beginPath(); ctx.ellipse(-r * 0.6, -r * 0.26, r * 0.22, r * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+          } else if (k === "toycar") {
+            ctx.fillStyle = "#EF5350"; Gfx.roundRect(ctx, -r * 0.78, -r * 0.15, r * 1.56, r * 0.58, 9); ctx.fill();
+            ctx.fillStyle = "#E57373"; Gfx.roundRect(ctx, -r * 0.42, -r * 0.52, r * 0.84, r * 0.42, 9); ctx.fill();
+            ctx.fillStyle = "#263238"; ctx.beginPath(); ctx.arc(-r * 0.42, r * 0.48, r * 0.22, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(r * 0.42, r * 0.48, r * 0.22, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.fillStyle = "#AB47BC"; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.74, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#FFCA28"; ctx.beginPath(); ctx.arc(r * 0.2, -r * 0.18, r * 0.2, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        },
+        render() {
+          const l = this.lay();
+          const g = ctx.createLinearGradient(0, 0, 0, H);
+          if (this.theme === "fruit") { g.addColorStop(0, "#B2DFDB"); g.addColorStop(1, "#81C784"); }
+          else { g.addColorStop(0, "#FFF8E1"); g.addColorStop(1, "#FFCC80"); }
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+          ctx.fillStyle = "#CFD8DC"; ctx.fillRect(0, l.roadY - l.roadH / 2, W, l.roadH);
+          ctx.save(); ctx.strokeStyle = "#FFF59D"; ctx.lineWidth = 4; ctx.setLineDash([22, 18]);
+          ctx.beginPath(); ctx.moveTo(0, l.roadY); ctx.lineTo(W, l.roadY); ctx.stroke(); ctx.restore();
+
+          // Cây hoa cổ vũ giữa sân
+          const waitOne = this.phase === "playing" && ((this.lCount >= 4 && this.rCount < 4) || (this.rCount >= 4 && this.lCount < 4));
+          ctx.save(); ctx.translate(l.treeX, l.treeY);
+          const tb = Math.sin(this.treeB * Math.PI) * 0.14;
+          ctx.scale(1 + tb, 1 - tb * 0.6);
+          if (waitOne) {
+            const p = (Math.sin(this.time * 5) + 1) * 0.5;
+            ctx.strokeStyle = `rgba(255,235,59,${0.45 + p * 0.5})`; ctx.lineWidth = 8;
+            ctx.beginPath(); ctx.arc(0, -l.treeR * 0.1, l.treeR * (1.1 + p * 0.14), 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.fillStyle = "#795548"; Gfx.roundRect(ctx, -l.treeR * 0.18, l.treeR * 0.15, l.treeR * 0.36, l.treeR * 0.9, 10); ctx.fill();
+          ctx.fillStyle = "#43A047";
+          ctx.beginPath(); ctx.arc(-l.treeR * 0.36, 0, l.treeR * 0.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(l.treeR * 0.36, 0, l.treeR * 0.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#66BB6A"; ctx.beginPath(); ctx.arc(0, -l.treeR * 0.28, l.treeR * 0.6, 0, Math.PI * 2); ctx.fill();
+          [[-0.34, -0.1, "#FF80AB"], [0.34, -0.05, "#FFF59D"], [0, -0.42, "#FFAB91"]].forEach(([fx, fy, c]) => {
+            ctx.fillStyle = c; ctx.beginPath(); ctx.arc(fx * l.treeR, fy * l.treeR, l.treeR * 0.14, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.restore();
+
+          // Gấu, Thỏ & 2 Giỏ
+          const bs = Math.min(42, H * 0.066);
+          Gfx.drawBear(l.bearX, l.buddyY, bs, this.bearB);
+          Gfx.drawBunny(l.bunnyX, l.buddyY, bs, this.bunnyB);
+
+          [[l.bLX, this.lCount, this.bL, "#4FC3F7"], [l.bRX, this.rCount, this.bR, "#F48FB1"]].forEach(([bx, cnt, bn, col]) => {
+            ctx.save(); ctx.translate(bx, l.bY); ctx.scale(1 + Math.sin(bn * Math.PI) * 0.14, 1 + Math.sin(bn * Math.PI) * 0.14);
+            ctx.fillStyle = this.theme === "fruit" ? "#D79A4E" : col; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 4;
+            Gfx.roundRect(ctx, -l.bR * 0.85, -l.bR * 0.35, l.bR * 1.7, l.bR * 0.88, 16); ctx.fill(); ctx.stroke();
+            for (let i = 0; i < 4; i++) {
+              ctx.fillStyle = i < cnt ? "#FFD54F" : "rgba(255,255,255,0.45)";
+              ctx.beginPath(); ctx.arc((-0.55 + (i / 3) * 1.1) * l.bR, l.bR * 0.12, l.bR * 0.11, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          });
+
+          for (const it of this.items) if (it.st !== "collected" && it.st !== "dragging") this.drawGlyph(it.kind, it.x, it.y, l.r, it.sc);
+          for (const it of this.items) if (it.st === "dragging") this.drawGlyph(it.kind, it.x, it.y, l.r, it.sc * 1.14);
+
+          for (const fp of this.parcels) {
+            if (fp.t >= 0 && fp.t < 1) {
+              this.drawGlyph(fp.k, Gfx.lerp(fp.sx, fp.tx, fp.t), Gfx.lerp(fp.sy, fp.ty, fp.t) - Math.sin(fp.t * Math.PI) * 50, l.r * 0.65, 0.9);
+            }
+          }
+
+          if (this.phase === "celebrating") {
+            const s = Math.max(0.75, Math.min(1.2, l.m / 520));
+            ctx.save(); ctx.translate(this.truckX, l.roadY); ctx.scale(s, s);
+            ctx.fillStyle = "#FFCA28"; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 4;
+            Gfx.roundRect(ctx, -82, -40, 100, 64, 14); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#FF7043"; Gfx.roundRect(ctx, 16, -24, 54, 48, 12); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#E1F5FE"; Gfx.roundRect(ctx, 26, -16, 34, 20, 6); ctx.fill();
+            ctx.fillStyle = "#263238";
+            ctx.beginPath(); ctx.arc(-42, 26, 17, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(42, 26, 17, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        },
+      };
+
+      // --- GAME 3: NỒI SÚP KỲ DIỆU ---
+      const SoupScene = {
+        RECIPES: [
+          { broth: "#FFB300", left: ["carrot", "corn", "potato"], right: ["tomato", "mushroom", "broccoli"] },
+          { broth: "#66BB6A", left: ["broccoli", "potato", "corn"], right: ["carrot", "tomato", "mushroom"] },
+          { broth: "#EF5350", left: ["tomato", "carrot", "mushroom"], right: ["corn", "potato", "broccoli"] },
+        ],
+        recIdx: 0, phase: "gathering", time: 0, inPot: 0, potB: 0, stirP: 0, spoonA: 0, bTick: 0,
+        bearB: 0, bunnyB: 0, bearFed: false, bunnyFed: false, bearBl: 0, bunnyBl: 0, doneT: 0,
+        ings: [], floating: [], bowls: [], drags: new Map(), stirPtrs: new Map(),
+        lay() {
+          const m = Math.min(W, H);
+          return {
+            m, r: Math.max(22, Math.min(42, m * 0.065)), potX: W * 0.5, potY: H * 0.47, potR: Math.max(62, Math.min(114, m * 0.16)),
+            bearX: W * 0.12, bunnyX: W * 0.88, buddyY: H * 0.79, bowlLX: W * 0.28, bowlRX: W * 0.72, bowlY: H * 0.79, bowlR: Math.max(28, Math.min(48, m * 0.072)),
+          };
+        },
+        trayPos(s, i) {
+          const L = [[0.12, 0.22], [0.27, 0.27], [0.14, 0.45]];
+          const R = [[0.88, 0.22], [0.73, 0.27], [0.86, 0.45]];
+          const [rx, ry] = (s === "L" ? L : R)[i];
+          return { x: rx * W, y: ry * H };
+        },
+        init() { this.recIdx = 0; this.setup(); },
+        setup() {
+          this.ings.length = 0; this.floating.length = 0; this.bowls.length = 0; this.drags.clear(); this.stirPtrs.clear();
+          this.phase = "gathering"; this.inPot = 0; this.potB = 0; this.stirP = 0; this.spoonA = 0;
+          this.bearFed = false; this.bunnyFed = false; this.bearBl = 0; this.bunnyBl = 0; this.doneT = 0;
+          const rec = this.RECIPES[this.recIdx];
+          ["L", "R"].forEach((s) => {
+            (s === "L" ? rec.left : rec.right).forEach((k, idx) => {
+              const p = this.trayPos(s, idx);
+              this.ings.push({ side: s, slot: idx, kind: k, hx: p.x, hy: p.y, x: p.x, y: p.y, sx: p.x, sy: p.y, t: 0, sc: 0, st: "idle" });
+            });
+          });
+        },
+        resize() {
+          const l = this.lay();
+          for (const it of this.ings) {
+            const p = this.trayPos(it.side, it.slot);
+            it.hx = p.x; it.hy = p.y;
+            if (it.st === "idle") { it.x = p.x; it.y = p.y; }
+          }
+          for (const b of this.bowls) {
+            b.hx = b.side === "L" ? l.bowlLX : l.bowlRX; b.hy = l.bowlY;
+            if (b.st === "idle") { b.x = b.hx; b.y = b.hy; }
+          }
+        },
+        dropPot(it) {
+          if (it.st === "in_pot") return;
+          it.st = "in_pot"; this.inPot++; this.potB = 1;
+          const l = this.lay();
+          this.floating.push({ k: it.kind, a: Math.random() * Math.PI * 2, d: 0.2 + Math.random() * 0.42 });
+          Particles.burst(l.potX, l.potY - l.potR * 0.15, 12, ["#FFF", "#FFF59D", "#FFAB91"]);
+          AudioEngine.tone(220, 520, 0.14, "sine", 0.3, 0);
+          AudioEngine.playChime(this.inPot - 1);
+          Native.haptic("MEDIUM");
+          if (this.inPot >= 6) { this.phase = "stirring"; this.stirP = 0; }
+        },
+        finishStir() {
+          this.phase = "serving";
+          const l = this.lay();
+          AudioEngine.playFanfare(); Native.haptic("MEDIUM");
+          Particles.burst(l.potX, l.potY - l.potR * 0.2, 22);
+          ["L", "R"].forEach((s) => {
+            this.bowls.push({ side: s, hx: s === "L" ? l.bowlLX : l.bowlRX, hy: l.bowlY, x: l.potX, y: l.potY, sx: l.potX, sy: l.potY, t: 0, sc: 0.4, st: "appearing" });
+          });
+        },
+        feed(b) {
+          if (b.st === "fed") return;
+          b.st = "fed";
+          const l = this.lay();
+          if (b.side === "L") { this.bearFed = true; this.bearB = 1; this.bearBl = 1; Particles.burst(l.bearX, l.buddyY - 22, 7, [], "heart"); AudioEngine.tone(390, 580, 0.16); }
+          else { this.bunnyFed = true; this.bunnyB = 1; this.bunnyBl = 1; Particles.burst(l.bunnyX, l.buddyY - 22, 7, [], "heart"); AudioEngine.tone(520, 740, 0.16); }
+          Native.haptic("MEDIUM");
+          if (this.bearFed && this.bunnyFed) {
+            this.phase = "done"; this.doneT = 0;
+            awardSticker();
+            Particles.burst(W * 0.5, H * 0.25, 24);
+            AudioEngine.playFanfare();
+          }
+        },
+        onDown(x, y, id) {
+          const l = this.lay();
+          if (this.phase === "gathering") {
+            let best = null, bd = Infinity;
+            for (const it of this.ings) {
+              if (it.st !== "idle") continue;
+              const d = Math.hypot(x - it.x, y - it.y);
+              if (d <= l.r * 1.65 && d < bd) { best = it; bd = d; }
+            }
+            if (best) {
+              best.st = "dragging";
+              this.drags.set(id, { k: "ing", o: best, ox: best.x - x, oy: best.y - y, sx: x, sy: y, ts: performance.now() });
+              AudioEngine.tone(420, 540, 0.08); Native.haptic("LIGHT");
+            }
+          } else if (this.phase === "stirring") {
+            if (Math.hypot(x - l.potX, y - l.potY) <= l.potR * 1.55) {
+              this.stirPtrs.set(id, { x, y, px: x, py: y }); Native.haptic("LIGHT");
+            }
+          } else if (this.phase === "serving") {
+            for (const b of this.bowls) {
+              if (b.st === "idle" && Math.hypot(x - b.x, y - b.y) <= l.bowlR * 1.65) {
+                b.st = "dragging";
+                this.drags.set(id, { k: "bowl", o: b, ox: b.x - x, oy: b.y - y, sx: x, sy: y, ts: performance.now() });
+                AudioEngine.tone(420, 540, 0.08); Native.haptic("LIGHT");
+                break;
+              }
+            }
+          }
+        },
+        onMove(x, y, id) {
+          const l = this.lay();
+          if (this.phase === "stirring" && this.stirPtrs.has(id)) {
+            const sp = this.stirPtrs.get(id); sp.px = sp.x; sp.py = sp.y; sp.x = x; sp.y = y; return;
+          }
+          const d = this.drags.get(id);
+          if (!d) return;
+          if (d.k === "ing" && d.o.st === "dragging") {
+            d.o.x = Math.max(l.r, Math.min(W - l.r, x + d.ox));
+            d.o.y = Math.max(l.r, Math.min(H - l.r, y + d.oy));
+            if (Math.hypot(d.o.x - l.potX, d.o.y - l.potY) <= l.potR * 1.25) { this.drags.delete(id); this.dropPot(d.o); }
+          } else if (d.k === "bowl" && d.o.st === "dragging") {
+            d.o.x = Math.max(l.bowlR, Math.min(W - l.bowlR, x + d.ox));
+            d.o.y = Math.max(l.bowlR, Math.min(H - l.bowlR, y + d.oy));
+            const tx = d.o.side === "L" ? l.bearX : l.bunnyX;
+            if (Math.hypot(d.o.x - tx, d.o.y - l.buddyY) <= l.bowlR * 1.9) { this.drags.delete(id); this.feed(d.o); }
+          }
+        },
+        onUp(x, y, id, isCancel) {
+          this.stirPtrs.delete(id);
+          const d = this.drags.get(id);
+          if (!d) return;
+          this.drags.delete(id);
+          const l = this.lay();
+          const tap = !isCancel && Math.hypot(x - d.sx, y - d.sy) < 18 && performance.now() - d.ts < 360;
+          if (d.k === "ing" && d.o.st === "dragging") {
+            if (Math.hypot(d.o.x - l.potX, d.o.y - l.potY) <= l.potR * 1.3) this.dropPot(d.o);
+            else { d.o.st = tap ? "hopping" : "returning"; d.o.sx = d.o.x; d.o.sy = d.o.y; d.o.t = 0; }
+          } else if (d.k === "bowl" && d.o.st === "dragging") {
+            const tx = d.o.side === "L" ? l.bearX : l.bunnyX;
+            if (Math.hypot(d.o.x - tx, d.o.y - l.buddyY) <= l.bowlR * 2) this.feed(d.o);
+            else { d.o.st = tap ? "hopping" : "returning"; d.o.sx = d.o.x; d.o.sy = d.o.y; d.o.t = 0; }
+          }
+        },
+        update(dt) {
+          this.time += dt;
+          const l = this.lay();
+          this.potB = Math.max(0, this.potB - dt * 2.5);
+          this.bearB = Math.max(0, this.bearB - dt * 2.2);
+          this.bunnyB = Math.max(0, this.bunnyB - dt * 2.2);
+          this.bearBl = Math.max(0, this.bearBl - dt * 0.25);
+          this.bunnyBl = Math.max(0, this.bunnyBl - dt * 0.25);
+
+          for (const it of this.ings) {
+            if (it.sc < 1) it.sc = Math.min(1, it.sc + dt * 4.5);
+            if (it.st === "hopping") {
+              it.t = Math.min(1, it.t + dt * 2.3);
+              const e = 1 - Math.pow(1 - it.t, 2);
+              it.x = Gfx.lerp(it.sx, l.potX, e); it.y = Gfx.lerp(it.sy, l.potY, e) - Math.sin(it.t * Math.PI) * 60;
+              if (it.t >= 1) this.dropPot(it);
+            } else if (it.st === "returning") {
+              it.t = Math.min(1, it.t + dt * 3.5);
+              const e = 1 - Math.pow(1 - it.t, 3);
+              it.x = Gfx.lerp(it.sx, it.hx, e); it.y = Gfx.lerp(it.sy, it.hy, e);
+              if (it.t >= 1) { it.x = it.hx; it.y = it.hy; it.st = "idle"; }
+            }
+          }
+
+          if (this.phase === "stirring") {
+            let hL = false, hR = false, boost = 0;
+            for (const sp of this.stirPtrs.values()) {
+              if (sp.x < l.potX) hL = true; else hR = true;
+              boost += Math.min(1.5, Math.hypot(sp.x - sp.px, sp.y - sp.py) * 0.04);
+              sp.px = sp.x; sp.py = sp.y;
+            }
+            const two = (hL && hR) || this.stirPtrs.size >= 2;
+            const spd = two ? 0.55 + boost * 0.35 : (this.stirPtrs.size >= 1 ? 0.24 + boost * 0.2 : 0);
+            if (spd > 0) {
+              this.stirP = Math.min(1, this.stirP + dt * spd);
+              this.spoonA += dt * (two ? 8.5 : 4.2);
+              this.bTick += dt * (two ? 7 : 3.5);
+              if (this.bTick >= 1) {
+                this.bTick = 0;
+                AudioEngine.tone(360 + this.stirP * 320, 520 + this.stirP * 320, 0.07, "sine", 0.16);
+                Particles.burst(l.potX + (Math.random() - 0.5) * l.potR, l.potY - l.potR * 0.2, 4);
+              }
+              if (this.stirP >= 1) this.finishStir();
+            }
+          }
+
+          for (const b of this.bowls) {
+            if (b.st === "appearing") {
+              b.t = Math.min(1, b.t + dt * 2.2);
+              const e = 1 - Math.pow(1 - b.t, 3);
+              b.x = Gfx.lerp(b.sx, b.hx, e); b.y = Gfx.lerp(b.sy, b.hy, e) - Math.sin(b.t * Math.PI) * 50;
+              b.sc = Gfx.lerp(0.4, 1, e);
+              if (b.t >= 1) { b.x = b.hx; b.y = b.hy; b.sc = 1; b.st = "idle"; }
+            } else if (b.st === "hopping") {
+              b.t = Math.min(1, b.t + dt * 2.4);
+              const tx = b.side === "L" ? l.bearX : l.bunnyX;
+              const e = 1 - Math.pow(1 - b.t, 2);
+              b.x = Gfx.lerp(b.sx, tx, e); b.y = Gfx.lerp(b.sy, l.buddyY, e) - Math.sin(b.t * Math.PI) * 50;
+              if (b.t >= 1) this.feed(b);
+            } else if (b.st === "returning") {
+              b.t = Math.min(1, b.t + dt * 3.5);
+              const e = 1 - Math.pow(1 - b.t, 3);
+              b.x = Gfx.lerp(b.sx, b.hx, e); b.y = Gfx.lerp(b.sy, b.hy, e);
+              if (b.t >= 1) { b.x = b.hx; b.y = b.hy; b.st = "idle"; }
+            }
+          }
+
+          if (this.phase === "done") {
+            this.doneT += dt;
+            if (this.doneT >= 2.2) { this.recIdx = (this.recIdx + 1) % this.RECIPES.length; this.setup(); }
+          }
+        },
+        drawIng(k, x, y, r, sc = 1) {
+          if (sc <= 0.01) return;
+          ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+          if (k === "carrot") {
+            ctx.rotate(0.4); ctx.fillStyle = "#FB8C00";
+            ctx.beginPath(); ctx.moveTo(0, r * 0.8); ctx.quadraticCurveTo(-r * 0.48, -r * 0.3, 0, -r * 0.52); ctx.quadraticCurveTo(r * 0.48, -r * 0.3, 0, r * 0.8); ctx.fill();
+            ctx.fillStyle = "#43A047"; ctx.beginPath(); ctx.ellipse(0, -r * 0.65, r * 0.16, r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+          } else if (k === "corn") {
+            ctx.fillStyle = "#FDD835"; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.36, r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#66BB6A"; ctx.beginPath(); ctx.ellipse(-r * 0.25, r * 0.3, r * 0.2, r * 0.4, -0.3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(r * 0.25, r * 0.3, r * 0.2, r * 0.4, 0.3, 0, Math.PI * 2); ctx.fill();
+          } else if (k === "tomato") {
+            ctx.fillStyle = "#E53935"; ctx.beginPath(); ctx.arc(0, r * 0.05, r * 0.7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#43A047"; ctx.beginPath(); ctx.ellipse(0, -r * 0.6, r * 0.34, r * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+          } else if (k === "broccoli") {
+            ctx.fillStyle = "#81C784"; Gfx.roundRect(ctx, -r * 0.18, 0, r * 0.36, r * 0.68, 6); ctx.fill();
+            ctx.fillStyle = "#2E7D32"; ctx.beginPath(); ctx.arc(-r * 0.34, -r * 0.16, r * 0.32, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(r * 0.34, -r * 0.16, r * 0.32, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#43A047"; ctx.beginPath(); ctx.arc(0, -r * 0.36, r * 0.4, 0, Math.PI * 2); ctx.fill();
+          } else if (k === "mushroom") {
+            ctx.fillStyle = "#FFF8E1"; Gfx.roundRect(ctx, -r * 0.22, 0, r * 0.44, r * 0.62, 8); ctx.fill();
+            ctx.fillStyle = "#8D6E63"; ctx.beginPath(); ctx.arc(0, r * 0.05, r * 0.68, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = "#EFEBE9"; ctx.beginPath(); ctx.arc(-r * 0.22, -r * 0.22, r * 0.11, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.fillStyle = "#D7A86E"; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.7, r * 0.52, 0.2, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        },
+        render() {
+          const l = this.lay();
+          const rec = this.RECIPES[this.recIdx];
+          const g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, "#FFF8E1"); g.addColorStop(0.55, "#FFE0B2"); g.addColorStop(1, "#D7CCC8");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "#BCAAA4"; ctx.fillRect(0, H * 0.68, W, H * 0.32);
+
+          ctx.fillStyle = "rgba(255,255,255,0.45)";
+          Gfx.roundRect(ctx, W * 0.04, H * 0.12, W * 0.31, H * 0.43, 24); ctx.fill();
+          Gfx.roundRect(ctx, W * 0.65, H * 0.12, W * 0.31, H * 0.43, 24); ctx.fill();
+
+          // Nồi Súp
+          ctx.save(); ctx.translate(l.potX, l.potY);
+          const ps = 1 + Math.sin(this.potB * Math.PI) * 0.1; ctx.scale(ps, ps);
+          ctx.strokeStyle = "#455A64"; ctx.lineWidth = 9;
+          ctx.beginPath(); ctx.arc(-l.potR * 0.94, 0, l.potR * 0.25, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+          ctx.beginPath(); ctx.arc(l.potR * 0.94, 0, l.potR * 0.25, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+          ctx.fillStyle = "#78909C"; ctx.beginPath(); ctx.arc(0, 0, l.potR, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ECEFF1"; ctx.beginPath(); ctx.arc(0, 0, l.potR * 0.9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = rec.broth; ctx.beginPath(); ctx.arc(0, 0, l.potR * 0.8, 0, Math.PI * 2); ctx.fill();
+
+          for (const fl of this.floating) {
+            this.drawIng(fl.k, Math.cos(fl.a + this.spoonA) * l.potR * fl.d, Math.sin(fl.a + this.spoonA) * l.potR * fl.d, l.potR * 0.2, 0.9);
+          }
+
+          if (this.phase === "stirring") {
+            ctx.save(); ctx.translate(Math.cos(this.spoonA) * l.potR * 0.42, Math.sin(this.spoonA) * l.potR * 0.42);
+            ctx.rotate(this.spoonA + 0.6); ctx.fillStyle = "#8D6E63";
+            Gfx.roundRect(ctx, -7, -l.potR * 0.55, 14, l.potR * 0.68, 7); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(0, l.potR * 0.15, 14, 18, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 9;
+            ctx.beginPath(); ctx.arc(0, 0, l.potR * 1.12, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = "#FFCA28"; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.arc(0, 0, l.potR * 1.12, -Math.PI / 2, -Math.PI / 2 + this.stirP * Math.PI * 2); ctx.stroke();
+
+            const pu = 0.86 + ((Math.sin(this.time * 5.5) + 1) * 0.5) * 0.15;
+            [-l.potR * 0.78, l.potR * 0.78].forEach((hx) => {
+              ctx.save(); ctx.translate(hx, 0); ctx.scale(pu, pu);
+              ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.strokeStyle = "#FF9800"; ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              ctx.font = "18px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("✋", 0, 1);
+              ctx.restore();
+            });
+          }
+          ctx.restore();
+
+          const bs = Math.min(44, H * 0.068);
+          Gfx.drawBear(l.bearX, l.buddyY, bs, this.bearB, this.bearBl);
+          Gfx.drawBunny(l.bunnyX, l.buddyY, bs, this.bunnyB, this.bunnyBl);
+
+          for (const it of this.ings) if (it.st !== "in_pot" && it.st !== "dragging") this.drawIng(it.kind, it.x, it.y, l.r, it.sc);
+          for (const it of this.ings) if (it.st === "dragging") this.drawIng(it.kind, it.x, it.y, l.r, it.sc * 1.14);
+
+          for (const b of this.bowls) {
+            if (b.st === "fed") continue;
+            ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.sc, b.sc);
+            ctx.fillStyle = "#FFF"; ctx.strokeStyle = b.side === "L" ? "#4FC3F7" : "#F48FB1"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(0, 0, l.bowlR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = rec.broth; ctx.beginPath(); ctx.arc(0, 0, l.bowlR * 0.74, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        },
+      };
+
+      // --- GAME 4: BẢNG VẼ SONG TẤU ---
+      const DrawScene = {
+        paintC: document.createElement("canvas"),
+        paintX: null,
+        LCOLS: ["#FF595E", "#FF924C", "#1982C4", "#8338EC"],
+        RCOLS: ["#FFB703", "#52B788", "#FF4D8D", "#00BBF9"],
+        STAMPS: ["star", "flower", "heart", "paw"],
+        tools: { L: { col: 0, mode: "brush", st: 0 }, R: { col: 1, mode: "brush", st: 1 } },
+        strokes: new Map(),
+        wash: { hold: false, id: null, el: 0, req: 0.9 },
+        wiping: false, wipeP: 0, meetCd: 0, meetCount: 0, bearB: 0, bunnyB: 0, time: 0,
+        lay() {
+          const m = Math.min(W, H);
+          const btnR = Math.max(18, Math.min(28, H * 0.05));
+          const palW = btnR * 2 + 26;
+          const startY = Math.max(82, H * 0.24);
+          const stepY = Math.min(btnR * 2.5, (H - startY - 62) / 4);
+          return {
+            m, btnR, palW, lx: palW * 0.5, rx: W - palW * 0.5,
+            px: palW, py: 14, pw: W - palW * 2, ph: H - 28,
+            startY, stepY, washX: W * 0.5, washY: 34,
+            bSize: Math.max(12, Math.min(22, m * 0.03)), sSize: Math.max(22, Math.min(36, m * 0.055)),
+          };
+        },
+        init() {
+          this.paintX = this.paintC.getContext("2d");
+          this.resize(true);
+          this.strokes.clear(); this.wiping = false; this.meetCd = 0; this.meetCount = 0;
+        },
+        resize(clear = false) {
+          if (!this.paintX) return;
+          let snap = null;
+          const ow = this.paintC.width, oh = this.paintC.height;
+          if (!clear && ow > 0 && oh > 0) {
+            snap = document.createElement("canvas");
+            snap.width = ow; snap.height = oh;
+            snap.getContext("2d").drawImage(this.paintC, 0, 0);
+          }
+          this.paintC.width = Math.floor(W * dpr);
+          this.paintC.height = Math.floor(H * dpr);
+          this.paintX.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (snap) this.paintX.drawImage(snap, 0, 0, ow / dpr, oh / dpr, 0, 0, W, H);
+        },
+        buttons(l) {
+          const arr = [];
+          for (let i = 0; i < 4; i++) arr.push({ s: "L", t: "col", i, x: l.lx, y: l.startY + i * l.stepY, c: this.LCOLS[i] });
+          arr.push({ s: "L", t: "mode", i: 4, x: l.lx, y: l.startY + 4 * l.stepY });
+          for (let i = 0; i < 4; i++) arr.push({ s: "R", t: "col", i, x: l.rx, y: l.startY + i * l.stepY, c: this.RCOLS[i] });
+          arr.push({ s: "R", t: "mode", i: 4, x: l.rx, y: l.startY + 4 * l.stepY });
+          return arr;
+        },
+        drawStamp(c, k, x, y, sz, col, rot = 0) {
+          c.save(); c.translate(x, y); c.rotate(rot); c.fillStyle = col;
+          if (k === "star") {
+            c.beginPath();
+            for (let i = 0; i < 10; i++) {
+              const r = i % 2 === 0 ? sz : sz * 0.45, a = (i * Math.PI) / 5 - Math.PI / 2;
+              if (i === 0) c.moveTo(Math.cos(a) * r, Math.sin(a) * r); else c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            c.closePath(); c.fill();
+          } else if (k === "flower") {
+            for (let i = 0; i < 5; i++) {
+              const a = (i * Math.PI * 2) / 5;
+              c.beginPath(); c.arc(Math.cos(a) * sz * 0.46, Math.sin(a) * sz * 0.46, sz * 0.4, 0, Math.PI * 2); c.fill();
+            }
+            c.fillStyle = "#FDD835"; c.beginPath(); c.arc(0, 0, sz * 0.32, 0, Math.PI * 2); c.fill();
+          } else if (k === "heart") {
+            const s = sz * 0.88; c.beginPath(); c.moveTo(0, s * 0.7);
+            c.bezierCurveTo(-s * 1.1, s * 0.05, -s * 0.65, -s * 0.82, 0, -s * 0.25);
+            c.bezierCurveTo(s * 0.65, -s * 0.82, s * 1.1, s * 0.05, 0, s * 0.7); c.fill();
+          } else {
+            c.beginPath(); c.ellipse(0, sz * 0.2, sz * 0.46, sz * 0.36, 0, 0, Math.PI * 2); c.fill();
+            [[-0.45, -0.2], [-0.15, -0.44], [0.15, -0.44], [0.45, -0.2]].forEach(([tx, ty]) => {
+              c.beginPath(); c.arc(tx * sz, ty * sz, sz * 0.18, 0, Math.PI * 2); c.fill();
+            });
+          }
+          c.restore();
+        },
+        stampClipped(k, x, y, sz, col, rot = 0) {
+          const l = this.lay();
+          this.paintX.save();
+          Gfx.roundRect(this.paintX, l.px, l.py, l.pw, l.ph, 26);
+          this.paintX.clip();
+          this.drawStamp(this.paintX, k, x, y, sz, col, rot);
+          this.paintX.restore();
+        },
+        onDown(x, y, id) {
+          const l = this.lay();
+          if (Math.hypot(x - l.washX, y - l.washY) <= 32) {
+            this.wash.hold = true; this.wash.id = id; this.wash.el = 0; return;
+          }
+          for (const b of this.buttons(l)) {
+            if (Math.hypot(x - b.x, y - b.y) <= l.btnR * 1.25) {
+              const tl = this.tools[b.s];
+              if (b.t === "col") { tl.col = b.i; AudioEngine.playChime(b.i); }
+              else {
+                if (tl.mode === "brush") tl.mode = "stamp";
+                else { tl.st = (tl.st + 1) % this.STAMPS.length; if (tl.st === 0) tl.mode = "brush"; }
+                AudioEngine.playChime(tl.st + 1);
+              }
+              if (b.s === "L") this.bearB = 0.7; else this.bunnyB = 0.7;
+              Native.haptic("LIGHT");
+              return;
+            }
+          }
+          if (x < l.px || x > l.px + l.pw || y < l.py || y > l.py + l.ph) return;
+          const side = x < W * 0.5 ? "L" : "R";
+          const tl = this.tools[side];
+          const col = (side === "L" ? this.LCOLS : this.RCOLS)[tl.col];
+          const st = { side, mode: tl.mode, col, sk: this.STAMPS[tl.st], lx: x, ly: y, mx: x, my: y, lsx: x, lsy: y, cd: 0 };
+          this.strokes.set(id, st);
+          if (tl.mode === "brush") {
+            this.paintX.save(); Gfx.roundRect(this.paintX, l.px, l.py, l.pw, l.ph, 26); this.paintX.clip();
+            this.paintX.fillStyle = col; this.paintX.beginPath(); this.paintX.arc(x, y, l.bSize * 0.5, 0, Math.PI * 2); this.paintX.fill();
+            this.paintX.restore();
+          } else {
+            this.stampClipped(st.sk, x, y, l.sSize, col, (Math.random() - 0.5) * 0.4);
+            Particles.burst(x, y, 8, [col, "#FFF"]);
+            AudioEngine.playChime(2);
+          }
+        },
+        onMove(x, y, id) {
+          const s = this.strokes.get(id);
+          if (!s) return;
+          const l = this.lay();
+          if (s.mode === "brush") {
+            const nmx = (s.lx + x) * 0.5, nmy = (s.ly + y) * 0.5;
+            this.paintX.save(); Gfx.roundRect(this.paintX, l.px, l.py, l.pw, l.ph, 26); this.paintX.clip();
+            this.paintX.strokeStyle = s.col; this.paintX.lineWidth = l.bSize; this.paintX.lineCap = "round"; this.paintX.lineJoin = "round";
+            this.paintX.beginPath(); this.paintX.moveTo(s.mx, s.my); this.paintX.quadraticCurveTo(s.lx, s.ly, nmx, nmy); this.paintX.stroke();
+            this.paintX.restore();
+            const d = Math.hypot(x - s.lx, y - s.ly);
+            if (s.cd <= 0 && d > 9) { s.cd = 0.18; AudioEngine.tone(520, 560, 0.05, "sine", 0.08); }
+            s.lx = x; s.ly = y; s.mx = nmx; s.my = nmy;
+          } else {
+            s.lx = x; s.ly = y;
+            if (Math.hypot(x - s.lsx, y - s.lsy) >= l.sSize * 2) {
+              s.lsx = x; s.lsy = y;
+              this.stampClipped(s.sk, x, y, l.sSize, s.col, (Math.random() - 0.5) * 0.4);
+              Particles.burst(x, y, 6, [s.col, "#FFF"]);
+              AudioEngine.playChime(3);
+            }
+          }
+        },
+        onUp(x, y, id) {
+          if (this.wash.hold && id === this.wash.id) { this.wash.hold = false; this.wash.el = 0; }
+          const s = this.strokes.get(id);
+          if (!s) return;
+          this.strokes.delete(id);
+          if (s.mode === "brush") {
+            const l = this.lay();
+            this.paintX.save(); Gfx.roundRect(this.paintX, l.px, l.py, l.pw, l.ph, 26); this.paintX.clip();
+            this.paintX.strokeStyle = s.col; this.paintX.lineWidth = l.bSize; this.paintX.lineCap = "round";
+            this.paintX.beginPath(); this.paintX.moveTo(s.mx, s.my); this.paintX.lineTo(s.lx, s.ly); this.paintX.stroke();
+            this.paintX.restore();
+          }
+        },
+        update(dt) {
+          this.time += dt;
+          const l = this.lay();
+          this.bearB = Math.max(0, this.bearB - dt * 2.5);
+          this.bunnyB = Math.max(0, this.bunnyB - dt * 2.5);
+          this.meetCd = Math.max(0, this.meetCd - dt);
+          for (const s of this.strokes.values()) if (s.cd > 0) s.cd -= dt;
+
+          if (this.wash.hold) {
+            this.wash.el += dt;
+            if (this.wash.el >= this.wash.req) {
+              this.wash.hold = false; this.wash.el = 0; this.wiping = true; this.wipeP = 0;
+              AudioEngine.playFanfare(); Native.haptic("MEDIUM");
+            }
+          }
+
+          if (this.meetCd <= 0 && this.strokes.size >= 2) {
+            const arr = Array.from(this.strokes.values());
+            const th = Math.max(54, l.m * 0.095);
+            for (let i = 0; i < arr.length; i++) {
+              for (let j = i + 1; j < arr.length; j++) {
+                if (Math.hypot(arr[i].lx - arr[j].lx, arr[i].ly - arr[j].ly) <= th) {
+                  const mx = (arr[i].lx + arr[j].lx) * 0.5, my = (arr[i].ly + arr[j].ly) * 0.5;
+                  this.stampClipped("flower", mx, my, l.sSize * 1.15, "#FF80AB", Math.random() * Math.PI);
+                  Particles.burst(mx, my, 20);
+                  this.bearB = 1; this.bunnyB = 1; this.meetCd = 0.55;
+                  this.meetCount++;
+                  if (this.meetCount % 3 === 0) awardSticker();
+                  AudioEngine.playFanfare(); Native.haptic("MEDIUM");
+                  i = arr.length; break;
+                }
+              }
+            }
+          }
+
+          if (this.wiping) {
+            this.wipeP += dt * 1.5;
+            this.paintX.clearRect(0, 0, W, Math.min(H, this.wipeP * (H + 50)));
+            if (this.wipeP >= 1.1) { this.paintX.clearRect(0, 0, W, H); this.wiping = false; }
+          }
+        },
+        render() {
+          const l = this.lay();
+          ctx.fillStyle = "#BBDEFB"; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "#FFFDF7"; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 4;
+          Gfx.roundRect(ctx, l.px, l.py, l.pw, l.ph, 26); ctx.fill(); ctx.stroke();
+          ctx.drawImage(this.paintC, 0, 0, W, H);
+
+          if (this.wiping) {
+            ctx.fillStyle = "rgba(41,182,246,0.35)";
+            ctx.fillRect(l.px, this.wipeP * (H + 50) - 18, l.pw, 24);
+          }
+
+          Gfx.drawBear(l.lx, H - 30, Math.min(26, l.btnR), this.bearB);
+          Gfx.drawBunny(l.rx, H - 30, Math.min(26, l.btnR), this.bunnyB);
+
+          for (const b of this.buttons(l)) {
+            const tl = this.tools[b.s];
+            const sel = b.t === "col" ? tl.col === b.i : tl.mode === "stamp";
+            ctx.save(); ctx.translate(b.x, b.y);
+            if (sel) ctx.scale(1.13, 1.13);
+            if (b.t === "col") {
+              ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(0, 0, l.btnR, 0, Math.PI * 2); ctx.fill();
+              ctx.lineWidth = sel ? 4.5 : 2.5; ctx.strokeStyle = sel ? "#263238" : "#FFF"; ctx.stroke();
+            } else {
+              ctx.fillStyle = "#FFF"; ctx.beginPath(); ctx.arc(0, 0, l.btnR, 0, Math.PI * 2); ctx.fill();
+              ctx.lineWidth = sel ? 4.5 : 2.5; ctx.strokeStyle = sel ? "#FF9800" : "#B0BEC5"; ctx.stroke();
+              const ac = (b.s === "L" ? this.LCOLS : this.RCOLS)[tl.col];
+              if (tl.mode === "brush") { ctx.fillStyle = ac; ctx.beginPath(); ctx.arc(0, 0, l.btnR * 0.42, 0, Math.PI * 2); ctx.fill(); }
+              else this.drawStamp(ctx, this.STAMPS[tl.st], 0, 0, l.btnR * 0.6, ac, 0);
+            }
+            ctx.restore();
+          }
+
+          // Nút Mây lau bảng (chính giữa trên)
+          ctx.save(); ctx.translate(l.washX, l.washY);
+          ctx.fillStyle = "#FFF"; ctx.strokeStyle = "#81D4FA"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(-12, 3, 12, 0, Math.PI * 2); ctx.arc(0, -3, 15, 0, Math.PI * 2); ctx.arc(12, 3, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (this.wash.hold) {
+            ctx.strokeStyle = "#29B6F6"; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(0, 2, 28, -Math.PI / 2, -Math.PI / 2 + Math.min(1, this.wash.el / this.wash.req) * Math.PI * 2); ctx.stroke();
+          }
+          ctx.restore();
+        },
+      };
+
+      // --- GAME 5: BAN NHẠC THÚ RỪNG ---
+      const BandScene = {
+        X_NOTES: [{ f: 523.25, c: "#FF595E" }, { f: 587.33, c: "#FF924C" }, { f: 659.25, c: "#FFCA3A" }, { f: 783.99, c: "#8AC926" }],
+        B_NOTES: [{ f: 659.25, c: "#4CC9F0" }, { f: 783.99, c: "#4361EE" }, { f: 880.0, c: "#9B5DE5" }, { f: 1046.5, c: "#F15BB5" }],
+        insts: [], touches: new Map(), lastAt: new Map(), flies: [],
+        time: 0, lastL: -10, lastR: -10, combo: 0, comboCount: 0, bearB: 0, frogB: 0, bunnyB: 0,
+        lay() {
+          const m = Math.min(W, H);
+          return {
+            m, stageY: H * 0.21, br: Math.max(24, Math.min(40, m * 0.065)),
+            ky: H * 0.50, kw: Math.max(44, Math.min(90, W * 0.082)), kh: Math.max(54, Math.min(145, H * 0.21)),
+            dy: H * 0.80, dr: Math.max(26, Math.min(54, m * 0.082)),
+          };
+        },
+        init() { this.touches.clear(); this.lastAt.clear(); this.combo = 0; this.comboCount = 0; this.resize(); },
+        resize() {
+          this.insts.length = 0; this.flies.length = 0;
+          const l = this.lay();
+          this.X_NOTES.forEach((n, i) => this.insts.push({ id: `x${i}`, s: "L", sh: "bar", k: "xylo", x: W * (0.1 + i * 0.1), y: l.ky, w: l.kw, h: l.kh * (1 - i * 0.05), c: n.c, f: n.f, b: 0 }));
+          this.insts.push({ id: "dL", s: "L", sh: "circle", k: "bass", x: W * 0.16, y: l.dy, r: l.dr, c: "#FF7043", b: 0 });
+          this.insts.push({ id: "tL", s: "L", sh: "circle", k: "tamb", x: W * 0.34, y: l.dy, r: l.dr * 0.92, c: "#FFD54F", b: 0 });
+          this.B_NOTES.forEach((n, i) => this.insts.push({ id: `b${i}`, s: "R", sh: "bell", k: "bell", x: W * (0.6 + i * 0.1), y: l.ky, w: l.kw, h: l.kh * (0.95 - i * 0.03), c: n.c, f: n.f, b: 0 }));
+          this.insts.push({ id: "dR", s: "R", sh: "circle", k: "bongo", x: W * 0.66, y: l.dy, r: l.dr * 0.95, c: "#4DB6AC", b: 0 });
+          this.insts.push({ id: "sR", s: "R", sh: "circle", k: "star", x: W * 0.84, y: l.dy, r: l.dr * 0.92, c: "#CE93D8", b: 0 });
+          for (let i = 0; i < 14; i++) this.flies.push({ x: Math.random() * W, y: Math.random() * H * 0.4, p: Math.random() * 6 });
+        },
+        hit(ins) {
+          const now = performance.now();
+          if (now - (this.lastAt.get(ins.id) || 0) < 65) return;
+          this.lastAt.set(ins.id, now);
+          ins.b = 1;
+          if (ins.s === "L") { this.lastL = this.time; this.bearB = 1; } else { this.lastR = this.time; this.bunnyB = 1; }
+          this.frogB = Math.max(this.frogB, 0.7);
+          if (ins.k === "xylo") AudioEngine.tone(ins.f, ins.f, 0.28, "triangle", 0.35);
+          else if (ins.k === "bell") AudioEngine.tone(ins.f, ins.f, 0.42, "sine", 0.32);
+          else if (ins.k === "bass") AudioEngine.tone(155, 52, 0.18, "sine", 0.5);
+          else if (ins.k === "tamb") AudioEngine.playNoise(0.3);
+          else if (ins.k === "bongo") AudioEngine.tone(290, 130, 0.15, "sine", 0.42);
+          else AudioEngine.tone(1568, 1568, 0.3, "sine", 0.28);
+          Particles.burst(ins.x, ins.y, 4, [ins.c, "#FFF59D"], "note");
+          Native.haptic(ins.k === "bass" ? "MEDIUM" : "LIGHT");
+        },
+        find(x, y) {
+          for (const ins of this.insts) {
+            if (ins.sh === "circle") { if (Math.hypot(x - ins.x, y - ins.y) <= ins.r * 1.25) return ins; }
+            else if (x >= ins.x - ins.w * 0.55 && x <= ins.x + ins.w * 0.55 && y >= ins.y - ins.h * 0.55 && y <= ins.y + ins.h * 0.55) return ins;
+          }
+          return null;
+        },
+        onDown(x, y, id) {
+          const l = this.lay();
+          if (Math.hypot(x - W * 0.5, y - l.stageY) <= l.br * 1.35) {
+            this.frogB = 1; AudioEngine.tone(160, 340, 0.1, "sawtooth", 0.18); AudioEngine.tone(160, 340, 0.1, "sawtooth", 0.18, 0.12);
+            Particles.burst(W * 0.5, l.stageY, 4, ["#8AC926"], "note"); return;
+          }
+          const ins = this.find(x, y);
+          if (ins) { this.touches.set(id, ins.id); this.hit(ins); }
+        },
+        onMove(x, y, id) {
+          if (!this.touches.has(id)) return;
+          const ins = this.find(x, y);
+          const prev = this.touches.get(id);
+          if (ins && ins.id !== prev) { this.touches.set(id, ins.id); this.hit(ins); }
+          else if (!ins) this.touches.set(id, null);
+        },
+        onUp(x, y, id) { this.touches.delete(id); },
+        update(dt) {
+          this.time += dt;
+          this.bearB = Math.max(0, this.bearB - dt * 2.5);
+          this.frogB = Math.max(0, this.frogB - dt * 2.5);
+          this.bunnyB = Math.max(0, this.bunnyB - dt * 2.5);
+          for (const ins of this.insts) ins.b = Math.max(0, ins.b - dt * 4.5);
+          const both = this.time - this.lastL < 1.6 && this.time - this.lastR < 1.6;
+          if (both) {
+            const prev = this.combo;
+            this.combo = Math.min(1, this.combo + dt * 0.75);
+            if (prev < 0.99 && this.combo >= 0.99) {
+              this.comboCount++;
+              if (this.comboCount % 2 === 1) awardSticker();
+            }
+          } else {
+            this.combo = Math.max(0, this.combo - dt * 0.45);
+          }
+        },
+        render() {
+          const l = this.lay();
+          const g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, "#1B4332"); g.addColorStop(1, "#40916C");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+          if (this.combo > 0.05) {
+            ctx.save(); ctx.globalAlpha = this.combo * 0.28;
+            [0.27, 0.5, 0.73].forEach((rx, i) => {
+              ctx.fillStyle = ["#FF595E", "#FFCA3A", "#4CC9F0"][i];
+              ctx.beginPath(); ctx.moveTo(W * rx, 0); ctx.lineTo(W * rx - W * 0.14, H * 0.42); ctx.lineTo(W * rx + W * 0.14, H * 0.42); ctx.closePath(); ctx.fill();
+            });
+            ctx.restore();
+          }
+
+          for (const f of this.flies) {
+            const gl = 0.35 + 0.65 * Math.abs(Math.sin(this.time + f.p));
+            ctx.fillStyle = `rgba(255,241,118,${gl})`;
+            ctx.beginPath(); ctx.arc(f.x + Math.sin(this.time + f.p) * 12, f.y, 3.5 + this.combo * 2.5, 0, Math.PI * 2); ctx.fill();
+          }
+
+          ctx.fillStyle = "#6D4C41"; Gfx.roundRect(ctx, W * 0.16, l.stageY + l.br * 0.55, W * 0.68, H * 0.12, 20); ctx.fill();
+          Gfx.drawBear(W * 0.27, l.stageY, l.br, this.bearB);
+          Gfx.drawBunny(W * 0.73, l.stageY, l.br, this.bunnyB);
+
+          // Vẽ bạn Ếch giữa sân khấu
+          ctx.save(); ctx.translate(W * 0.5, l.stageY - Math.sin(this.frogB * Math.PI) * 12); ctx.scale(l.br / 34, l.br / 34);
+          ctx.fillStyle = "#7CB342"; ctx.beginPath(); ctx.arc(-14, -20, 10, 0, Math.PI * 2); ctx.arc(14, -20, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#FFF"; ctx.beginPath(); ctx.arc(-14, -20, 6.5, 0, Math.PI * 2); ctx.arc(14, -20, 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#263238"; ctx.beginPath(); ctx.arc(-14, -20, 3, 0, Math.PI * 2); ctx.arc(14, -20, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#8BC34A"; ctx.beginPath(); ctx.ellipse(0, 2, 28, 22, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+
+          for (const ins of this.insts) {
+            const pop = Math.sin(ins.b * Math.PI) * 0.18;
+            ctx.save(); ctx.translate(ins.x, ins.y); ctx.scale(1 + pop, 1 - pop * 0.5);
+            if (ins.sh === "bar" || ins.sh === "bell") {
+              ctx.fillStyle = ins.c; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 3.5;
+              Gfx.roundRect(ctx, -ins.w / 2, -ins.h / 2, ins.w, ins.h, ins.sh === "bell" ? 22 : 14); ctx.fill(); ctx.stroke();
+            } else {
+              ctx.fillStyle = ins.c; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 4;
+              ctx.beginPath(); ctx.arc(0, 0, ins.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = "#FFF8E1"; ctx.beginPath(); ctx.arc(0, 0, ins.r * 0.7, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = ins.c; ctx.beginPath(); ctx.arc(0, 0, ins.r * 0.25, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          }
+        },
+      };
+
+      // --- GAME 6: VƯỜN BONG BÓNG & QUẢ TRỨNG KHỔNG LỒ ---
+      const BubbleScene = {
+        BCOLS: ["#FF6B6B", "#FFD93D", "#6BCB77", "#4D96FF", "#FF80AB", "#B388FF"],
+        bubbles: [], eggPtrs: new Map(), time: 0, pops: 0, eggCd: 10, bearB: 0, bunnyB: 0, petIdx: 0,
+        egg: { ph: "hidden", x: 0, y: 0, sc: 0, crack: 0, wob: 0, ht: 0, tick: 0, px: 0, py: 0, pvx: 90, pvy: -45, pb: 0 },
+        lay() {
+          const m = Math.min(W, H);
+          return { m, r: Math.max(30, Math.min(54, m * 0.082)), eggR: Math.max(56, Math.min(100, m * 0.14)), bearX: W * 0.09, bunnyX: W * 0.91, by: H * 0.86 };
+        },
+        mkBubble(x, y, sc = 0.2) {
+          const l = this.lay(), r = l.r * (0.86 + Math.random() * 0.28);
+          return { x: x ?? r + Math.random() * Math.max(40, W - r * 2), y: y ?? H + r + Math.random() * 70, r, c: this.BCOLS[Math.floor(Math.random() * 6)], vy: -(24 + Math.random() * 20), ph: Math.random() * 6, sc };
+        },
+        init() {
+          this.bubbles.length = 0; this.eggPtrs.clear(); this.pops = 0; this.eggCd = 10; this.egg.ph = "hidden";
+          for (let i = 0; i < 8; i++) this.bubbles.push(this.mkBubble(W * (0.1 + (i / 7) * 0.8), H * (0.2 + Math.random() * 0.6), 0.9));
+        },
+        resize() { if (this.egg.ph === "waiting") { this.egg.x = W * 0.5; this.egg.y = H * 0.46; } },
+        summonEgg() {
+          this.egg.ph = "entering"; this.egg.x = W * 0.5; this.egg.y = -110; this.egg.sc = 0.4; this.egg.crack = 0; this.egg.wob = 0;
+          this.eggPtrs.clear(); AudioEngine.tone(392, 587, 0.2);
+        },
+        hatch() {
+          const e = this.egg;
+          e.ph = "hatched"; e.ht = 0; e.px = e.x; e.py = e.y; e.pvx = (Math.random() < 0.5 ? -1 : 1) * Math.max(85, W * 0.11); e.pvy = -55; e.pb = 1;
+          this.petIdx = (this.petIdx + 1) % 2; this.bearB = 1; this.bunnyB = 1; this.eggPtrs.clear();
+          Particles.burst(e.x, e.y, 28, this.BCOLS);
+          AudioEngine.playFanfare(); Native.haptic("MEDIUM");
+          awardSticker();
+        },
+        onDown(x, y, id) {
+          const l = this.lay();
+          if (this.egg.ph === "hatched" && Math.hypot(x - this.egg.px, y - this.egg.py) <= l.eggR * 0.9) {
+            this.egg.pb = 1; this.egg.pvy = -110; Particles.burst(this.egg.px, this.egg.py, 12); AudioEngine.playChime(4); return;
+          }
+          if (this.egg.ph === "waiting" && Math.hypot(x - this.egg.x, y - this.egg.y) <= l.eggR * 1.45) {
+            this.eggPtrs.set(id, { x, y }); this.egg.wob = 1; AudioEngine.tone(240, 160, 0.06); Native.haptic("LIGHT"); return;
+          }
+          for (let i = this.bubbles.length - 1; i >= 0; i--) {
+            const b = this.bubbles[i];
+            if (Math.hypot(x - b.x, y - b.y) <= b.r * 1.3) {
+              this.bubbles.splice(i, 1); this.pops++;
+              Particles.burst(b.x, b.y, 12, [b.c, "#FFF"]);
+              AudioEngine.tone(280, 740, 0.075, "sine", 0.32); AudioEngine.playChime(this.pops);
+              Native.haptic("LIGHT");
+              if (x < W * 0.5) this.bearB = 0.6; else this.bunnyB = 0.6;
+              return;
+            }
+          }
+          if (this.bubbles.length < 12) { this.bubbles.push(this.mkBubble(x, y, 0.2)); AudioEngine.tone(420, 650, 0.08, "sine", 0.14); }
+        },
+        onMove(x, y, id) {
+          if (!this.eggPtrs.has(id)) return;
+          const l = this.lay();
+          if (Math.hypot(x - this.egg.x, y - this.egg.y) <= l.eggR * 1.6) this.eggPtrs.set(id, { x, y });
+          else this.eggPtrs.delete(id);
+        },
+        onUp(x, y, id) { this.eggPtrs.delete(id); },
+        update(dt) {
+          this.time += dt;
+          const l = this.lay(), e = this.egg;
+          this.bearB = Math.max(0, this.bearB - dt * 2.4); this.bunnyB = Math.max(0, this.bunnyB - dt * 2.4);
+          if (this.bubbles.length < 8 && Math.random() < dt * 3.5) this.bubbles.push(this.mkBubble());
+          for (let i = this.bubbles.length - 1; i >= 0; i--) {
+            const b = this.bubbles[i];
+            if (b.sc < 1) b.sc = Math.min(1, b.sc + dt * 3.5);
+            b.y += b.vy * dt; b.ph += 1.4 * dt; b.x = Math.max(b.r + 8, Math.min(W - b.r - 8, b.x + Math.cos(b.ph) * 16 * dt));
+            if (b.y < -b.r * 1.4) this.bubbles.splice(i, 1);
+          }
+
+          if (e.ph === "hidden") {
+            this.eggCd -= dt;
+            if (this.eggCd <= 0 || this.pops >= 9) { this.pops = 0; this.eggCd = 15; this.summonEgg(); }
+          } else if (e.ph === "entering") {
+            e.y = Gfx.lerp(e.y, H * 0.46, Math.min(1, dt * 4.5)); e.sc = Gfx.lerp(e.sc, 1, Math.min(1, dt * 5));
+            if (Math.abs(e.y - H * 0.46) < 4) { e.y = H * 0.46; e.sc = 1; e.ph = "waiting"; }
+          } else if (e.ph === "waiting") {
+            e.wob = Math.max(0, e.wob - dt * 3.2); e.tick = Math.max(0, e.tick - dt);
+            let hL = false, hR = false;
+            for (const p of this.eggPtrs.values()) { if (p.x < e.x) hL = true; else hR = true; }
+            const two = (hL && hR) || this.eggPtrs.size >= 2;
+            const spd = two ? 0.85 : (this.eggPtrs.size >= 1 ? 0.36 : 0);
+            if (spd > 0) {
+              e.crack = Math.min(1, e.crack + dt * spd); e.wob = 0.55;
+              if (e.tick <= 0) { e.tick = two ? 0.16 : 0.3; AudioEngine.tone(240 + e.crack * 220, 160, 0.06); }
+              if (e.crack >= 1) this.hatch();
+            } else if (e.crack > 0) e.crack = Math.max(0, e.crack - dt * 0.15);
+          } else if (e.ph === "hatched") {
+            e.ht += dt; e.pb = Math.max(0, e.pb - dt * 2.2);
+            e.pvy += 260 * dt; e.px += e.pvx * dt; e.py += e.pvy * dt;
+            if (e.py >= H * 0.72) { e.py = H * 0.72; e.pvy = -140; e.pb = 0.9; }
+            if (e.px < W * 0.18 || e.px > W * 0.82) { e.pvx *= -1; e.px = Math.max(W * 0.18, Math.min(W * 0.82, e.px)); }
+            if (e.ht >= 4.5) { Particles.burst(e.px, e.py, 14); e.ph = "hidden"; this.eggCd = 14; this.pops = 0; }
+          }
+        },
+        render() {
+          const l = this.lay(), e = this.egg;
+          const sky = ctx.createLinearGradient(0, 0, 0, H);
+          sky.addColorStop(0, "#81D4FA"); sky.addColorStop(0.65, "#E1F5FE"); sky.addColorStop(1, "#C8E6C9");
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "#81C784"; ctx.beginPath(); ctx.ellipse(W * 0.25, H * 1.02, W * 0.48, H * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#66BB6A"; ctx.beginPath(); ctx.ellipse(W * 0.78, H * 1.04, W * 0.5, H * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+
+          const bs = Math.min(38, H * 0.062);
+          Gfx.drawBear(l.bearX, l.by, bs, this.bearB);
+          Gfx.drawBunny(l.bunnyX, l.by, bs, this.bunnyB);
+
+          for (const b of this.bubbles) {
+            ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.sc, b.sc);
+            ctx.globalAlpha = 0.78; ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 0.9; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 3.5; ctx.stroke();
+            ctx.fillStyle = "rgba(255,255,255,0.72)"; ctx.beginPath(); ctx.ellipse(-b.r * 0.34, -b.r * 0.34, b.r * 0.2, b.r * 0.1, -0.6, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+
+          if (e.ph === "entering" || e.ph === "waiting") {
+            const r = l.eggR;
+            ctx.save(); ctx.translate(e.x, e.y); ctx.scale(e.sc, e.sc); ctx.rotate(Math.sin(this.time * 28) * e.wob * 0.08);
+            ctx.fillStyle = "#FFF8E1"; ctx.strokeStyle = "#FFB300"; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.ellipse(0, 0, r * 0.78, r * 0.98, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            [[-0.28, -0.35, 0.14, "#FF80AB"], [0.3, -0.2, 0.16, "#4FC3F7"], [-0.2, 0.28, 0.16, "#81C784"]].forEach(([sx, sy, sr, c]) => {
+              ctx.fillStyle = c; ctx.beginPath(); ctx.arc(sx * r, sy * r, sr * r, 0, Math.PI * 2); ctx.fill();
+            });
+            if (e.crack > 0) {
+              ctx.strokeStyle = "#29B6F6"; ctx.lineWidth = 8; ctx.lineCap = "round";
+              ctx.beginPath(); ctx.arc(0, 0, r * 1.14, -Math.PI / 2, -Math.PI / 2 + e.crack * Math.PI * 2); ctx.stroke();
+            }
+            if (e.ph === "waiting") {
+              [-r * 0.85, r * 0.85].forEach((hx) => {
+                ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.strokeStyle = "#FF9800"; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(hx, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.font = "18px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("✋", hx, 1);
+              });
+            }
+            ctx.restore();
+          } else if (e.ph === "hatched") {
+            const r = l.eggR * 0.62, bn = Math.sin(e.pb * Math.PI) * 0.14;
+            ctx.save(); ctx.translate(e.px, e.py); if (e.pvx < 0) ctx.scale(-1, 1); ctx.scale(1 + bn, 1 - bn * 0.5);
+            if (this.petIdx === 0) {
+              ctx.fillStyle = "#66BB6A"; ctx.beginPath(); ctx.ellipse(0, r * 0.15, r * 0.68, r * 0.52, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.arc(r * 0.35, -r * 0.3, r * 0.42, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = "#FFCA28"; ctx.beginPath(); ctx.arc(-r * 0.2, -r * 0.35, r * 0.15, 0, Math.PI * 2); ctx.arc(0, -r * 0.52, r * 0.15, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = "#263238"; ctx.beginPath(); ctx.arc(r * 0.48, -r * 0.36, r * 0.08, 0, Math.PI * 2); ctx.fill();
+            } else {
+              ctx.fillStyle = "#FFF"; ctx.beginPath(); ctx.ellipse(-r * 0.1, r * 0.2, r * 0.64, r * 0.44, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.arc(r * 0.35, -r * 0.26, r * 0.38, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = "#FFD54F"; ctx.beginPath(); ctx.moveTo(r * 0.34, -r * 0.6); ctx.lineTo(r * 0.5, -r * 1.08); ctx.lineTo(r * 0.56, -r * 0.52); ctx.closePath(); ctx.fill();
+              ctx.fillStyle = "#37474F"; ctx.beginPath(); ctx.arc(r * 0.48, -r * 0.32, r * 0.08, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          }
+        },
+      };
+
+      const SCENES = { ball: BallScene, harvest: HarvestScene, soup: SoupScene, draw: DrawScene, band: BandScene, bubble: BubbleScene };
+
+      // =========================================================
+      // 5. ĐIỀU HƯỚNG HOME <-> GAME & HOLD-BUTTONS + SLEEP TIMER
+      // =========================================================
+      function openGame(name) {
+        appState.activeGame = name;
+        Particles.clear();
+        homeScreen.classList.remove("visible");
+        homeBackBtn.style.display = "flex";
+        gearBtn.style.display = "flex";
+        SCENES[name].init();
+        AudioEngine.playChime(2);
+        Native.haptic("LIGHT");
+      }
+
+      function goHome() {
+        appState.activeGame = null;
+        Particles.clear();
+        homeScreen.classList.add("visible");
+        homeBackBtn.style.display = "none";
+        gearBtn.style.display = "flex";
+        AudioEngine.playChime(0);
+        Native.haptic("LIGHT");
+      }
+
+      document.querySelectorAll(".game-card").forEach((card) => {
+        card.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          if (!appState.started || appState.isSleeping) return;
+          openGame(card.dataset.game);
+        });
+      });
+
+      // Hệ thống Hold Button (0.85s cho Home, 2.0s cho Góc Ba Mẹ)
+      const holdTracker = {
+        home: { el: homeBackBtn, circle: homeBackBtn.querySelector("circle"), holding: false, pid: null, t: 0, dur: 0.85, action: goHome },
+        gear: {
+          el: gearBtn, circle: gearBtn.querySelector("circle"), holding: false, pid: null, t: 0, dur: 2.0,
+          action: () => {
+            if (appState.isSleeping) wakeFromSleep();
+            parentModal.classList.add("open");
+          },
+        },
+      };
+
+      Object.values(holdTracker).forEach((h) => {
+        h.el.addEventListener("pointerdown", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          h.holding = true; h.pid = e.pointerId; h.t = 0;
+        });
+        const stop = (e) => {
+          if (h.holding && e.pointerId === h.pid) {
+            h.holding = false; h.pid = null; h.t = 0;
+            h.circle.style.strokeDashoffset = "150.8";
+          }
+        };
+        h.el.addEventListener("pointerup", stop);
+        h.el.addEventListener("pointercancel", stop);
+        h.el.addEventListener("pointerleave", stop);
+      });
+
+      // Bảng Sticker & Góc Ba Mẹ
+      document.getElementById("openStickerBtn").addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        refreshStickerUI();
+        stickerModal.classList.add("open");
+        AudioEngine.playChime(4);
+      });
+      document.getElementById("closeStickerBtn").addEventListener("click", () => stickerModal.classList.remove("open"));
+      document.getElementById("closeParentBtn").addEventListener("click", () => parentModal.classList.remove("open"));
+
+      document.getElementById("optSound").addEventListener("change", (e) => { appState.sound = e.target.checked; Native.save(); });
+      document.getElementById("optHaptics").addEventListener("change", (e) => { appState.haptics = e.target.checked; Native.save(); });
+      document.getElementById("resetStickersBtn").addEventListener("click", () => {
+        appState.unlockedStickers = 0; Native.save(); refreshStickerUI();
+      });
+
+      function enterSleepMode() {
+        appState.isSleeping = true;
+        appState.sleepRemainingSec = 0;
+        updateTimerLabel();
+        parentModal.classList.remove("open");
+        sleepOverlay.classList.add("active");
+        gearBtn.style.display = "flex";
+        AudioEngine.playLullaby();
+      }
+      function wakeFromSleep() {
+        appState.isSleeping = false;
+        sleepOverlay.classList.remove("active");
+      }
+      document.getElementById("sleepNowBtn").addEventListener("click", enterSleepMode);
+
+      function updateTimerLabel() {
+        if (appState.sleepRemainingSec <= 0) {
+          timerStatusText.textContent = "Đang tắt";
+        } else {
+          const m = Math.floor(appState.sleepRemainingSec / 60);
+          const s = Math.floor(appState.sleepRemainingSec % 60);
+          timerStatusText.textContent = `${m}:${String(s).padStart(2, "0")}`;
+        }
+      }
+
+      document.querySelectorAll(".timer-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".timer-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const min = Number(btn.dataset.min || 0);
+          appState.sleepRemainingSec = min * 60;
+          updateTimerLabel();
+        });
+      });
+
+      // =========================================================
+      // 6. POINTER DISPATCH & MAIN LOOP
+      // =========================================================
+      function getCanvasPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!appState.started || !appState.activeGame || appState.isSleeping) return;
+        if (parentModal.classList.contains("open") || stickerModal.classList.contains("open")) return;
+        e.preventDefault();
+        AudioEngine.init();
+        const { x, y } = getCanvasPos(e);
+        if (x < 10 || x > W - 10 || y < 10 || y > H - 10) return;
+        SCENES[appState.activeGame].onDown(x, y, e.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!appState.activeGame || appState.isSleeping) return;
+        e.preventDefault();
+        const { x, y } = getCanvasPos(e);
+        SCENES[appState.activeGame].onMove(x, y, e.pointerId);
+      });
+
+      function handleCanvasEnd(e) {
+        if (!appState.activeGame) return;
+        const { x, y } = getCanvasPos(e);
+        SCENES[appState.activeGame].onUp(x, y, e.pointerId, e.type === "pointercancel");
+      }
+      canvas.addEventListener("pointerup", handleCanvasEnd);
+      canvas.addEventListener("pointercancel", handleCanvasEnd);
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (appState.activeGame) SCENES[appState.activeGame].resize?.();
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        // Cập nhật vòng tròn giữ nút Home & Gear
+        Object.values(holdTracker).forEach((h) => {
+          if (h.holding) {
+            h.t += dt;
+            const pct = Math.min(1, h.t / h.dur);
+            h.circle.style.strokeDashoffset = String(150.8 * (1 - pct));
+            if (pct >= 1) {
+              h.holding = false; h.pid = null; h.t = 0;
+              h.circle.style.strokeDashoffset = "150.8";
+              h.action();
+            }
+          }
+        });
+
+        // Hẹn giờ Chúc Bé Ngủ Ngon
+        if (appState.started && !appState.isSleeping && appState.sleepRemainingSec > 0) {
+          appState.sleepRemainingSec = Math.max(0, appState.sleepRemainingSec - dt);
+          if (parentModal.classList.contains("open")) updateTimerLabel();
+          if (appState.sleepRemainingSec === 0) enterSleepMode();
+        }
+
+        if (appState.started && appState.activeGame && !appState.isSleeping) {
+          SCENES[appState.activeGame].update(dt);
+          Particles.update(dt);
+          SCENES[appState.activeGame].render();
+          Particles.render();
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      startBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        AudioEngine.init();
+        Native.setup();
+        appState.started = true;
+        startOverlay.style.display = "none";
+        goHome();
+      });
+
+      Native.loadSaved();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

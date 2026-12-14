@@ -1,0 +1,18 @@
+{
+  "name": "dau-va-cherry",
+  "version": "1.0.0",
+  "description": "Game Dâu và Cherry — Hộp Đồ Chơi 2 Bé",
+  "private": true,
+  "scripts": {
+    "build": "rm -rf www && mkdir -p www && cp index.html www/",
+    "cap:sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "appId": "com.dauvacherry.game",
+  "appName": "Dâu và Cherry",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
