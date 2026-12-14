@@ -7,6 +7,9 @@ on:
       - main
       - master
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     name: Build APK with Capacitor
@@ -43,14 +46,42 @@ jobs:
           npx capacitor-assets generate --android
           npx cap sync android
 
-      - name: Build Debug APK
+      - name: Build & Sign Release APK (or Debug fallback)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "Building signed Release APK..."
+            echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+            cd android
+            chmod +x gradlew
+            ./gradlew assembleRelease --no-daemon
+            cd ..
 
-      - name: Prepare APK artifact
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk dau-va-cherry.apk
+            BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+            UNSIGNED_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+            ALIGNED_APK="dau-va-cherry-aligned.apk"
+
+            "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+            "$BUILD_TOOLS_DIR/apksigner" sign \
+              --ks release.keystore \
+              --ks-pass "pass:$KEYSTORE_PASSWORD" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --key-pass "pass:$KEY_PASSWORD" \
+              --out dau-va-cherry.apk \
+              "$ALIGNED_APK"
+            rm -f release.keystore "$ALIGNED_APK"
+          else
+            echo "::warning::KEYSTORE_BASE64 secret not set — building Debug APK instead."
+            cd android
+            chmod +x gradlew
+            ./gradlew assembleDebug --no-daemon
+            cd ..
+            cp android/app/build/outputs/apk/debug/app-debug.apk dau-va-cherry.apk
+          fi
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -58,3 +89,15 @@ jobs:
           name: dau-va-cherry-apk
           path: dau-va-cherry.apk
           retention-days: 30
+
+      - name: Publish GitHub Release (Direct Download Link)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Dâu và Cherry — Bản cài Android (Mới nhất)"
+          body: |
+            Tải file **`dau-va-cherry.apk`** bên dưới để cài trực tiếp lên điện thoại Android (không cần đăng nhập GitHub).
+            - Build #${{ github.run_number }} (`${{ github.sha }}`)
+          files: dau-va-cherry.apk
+          prerelease: false
+          make_latest: true
