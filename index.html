@@ -520,7 +520,7 @@
   <div id="sleepOverlay">
     <div class="sleep-moon">🌙</div>
     <div class="sleep-text">Chúc hai bé ngủ ngon!</div>
-    <div class="sleep-sub">🐻 Gấu & Thỏ 🐰 cũng đi ngủ rồi nhé zZz...<br/>(Ba mẹ giữ nút ⚙ ở góc trên phải 2 giây để mở lại)</div>
+    <div class="sleep-sub">🍓 Dâu &amp; Cherry 🍒 cũng đi ngủ rồi nhé zZz...<br/>(Ba mẹ giữ nút ⚙ ở góc trên phải 2 giây để mở lại)</div>
   </div>
 
   <script>
@@ -543,7 +543,7 @@
       // =========================================================
       // 1. NATIVE CAPACITOR BRIDGE + STORAGE + STICKERS
       // =========================================================
-      const STICKERS = ["🍎", "🍓", "🐻", "🐰", "🐸", "🦋", "🦖", "🦄", "🚚", "🎹", "🎈", "⭐"];
+      const STICKERS = ["🍎", "🍓", "🍒", "🍉", "🐸", "🦋", "🦖", "🦄", "🚚", "🎹", "🎈", "⭐"];
       const STORAGE_KEY = "toybox_2be_state_v1";
 
       const appState = {
@@ -745,54 +745,89 @@
           c.closePath();
         },
         drawBear(x, y, r, bounce = 0, blush = 0, rot = 0) {
+          // Bé Dâu (Strawberry)
           ctx.save();
           const jump = Math.sin(bounce * Math.PI) * 10;
           ctx.translate(x, y - jump);
           if (rot) ctx.rotate(rot);
           const s = r / 36;
           ctx.scale(s, s);
-          ctx.fillStyle = "#8D6E63";
-          ctx.beginPath(); ctx.arc(-22, -20, 12, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(22, -20, 12, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#D7CCC8";
-          ctx.beginPath(); ctx.arc(-22, -20, 6.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(22, -20, 6.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#8D6E63";
-          ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#EFEBE9";
-          ctx.beginPath(); ctx.ellipse(0, 8, 13, 10, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#3E2723";
-          ctx.beginPath(); ctx.ellipse(0, 4, 4.5, 3, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(-10, -4, 3.2, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(10, -4, 3.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = `rgba(255,100,100,${0.45 + blush * 0.45})`;
-          ctx.beginPath(); ctx.arc(-17, 4, 5.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(17, 4, 5.5, 0, Math.PI * 2); ctx.fill();
+          // Thân quả dâu tây
+          ctx.fillStyle = "#FF4757";
+          ctx.beginPath();
+          ctx.moveTo(0, 30);
+          ctx.bezierCurveTo(-24, 24, -30, -2, -26, -16);
+          ctx.bezierCurveTo(-22, -26, 22, -26, 26, -16);
+          ctx.bezierCurveTo(30, -2, 24, 24, 0, 30);
+          ctx.closePath();
+          ctx.fill();
+          // Cuống lá xanh
+          ctx.fillStyle = "#2ED573";
+          ctx.beginPath(); ctx.ellipse(-12, -23, 10, 5.5, -0.35, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(12, -23, 10, 5.5, 0.35, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#20BF6B";
+          ctx.beginPath(); ctx.ellipse(0, -26, 7, 6, 0, 0, Math.PI * 2); ctx.fill();
+          // Hạt dâu vàng nhạt
+          ctx.fillStyle = "#FFE082";
+          for (const [sx, sy] of [[-15, -10], [15, -10], [-17, 6], [17, 6], [-9, 17], [9, 17]]) {
+            ctx.beginPath(); ctx.ellipse(sx, sy, 1.8, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          // Mắt & miệng
+          ctx.fillStyle = "#2F3542";
+          ctx.beginPath(); ctx.arc(-9, -2, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(9, -2, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.beginPath(); ctx.arc(-10, -3.2, 1.1, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(8, -3.2, 1.1, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#2F3542";
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = "round";
+          ctx.beginPath(); ctx.arc(0, 4, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+          // Má hồng
+          ctx.fillStyle = `rgba(255,180,190,${0.55 + blush * 0.4})`;
+          ctx.beginPath(); ctx.arc(-15, 5, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(15, 5, 5, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         },
         drawBunny(x, y, r, bounce = 0, blush = 0, rot = 0) {
+          // Bé Cherry
           ctx.save();
           const jump = Math.sin(bounce * Math.PI) * 10;
           ctx.translate(x, y + (rot ? jump : -jump));
           if (rot) ctx.rotate(rot);
           const s = r / 36;
           ctx.scale(s, s);
+          // Cuống xanh & lá
+          ctx.strokeStyle = "#27AE60";
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(0, -20);
+          ctx.quadraticCurveTo(4, -34, 14, -38);
+          ctx.stroke();
+          ctx.fillStyle = "#2ED573";
+          ctx.beginPath(); ctx.ellipse(20, -36, 9, 4.5, 0.3, 0, Math.PI * 2); ctx.fill();
+          // Quả cherry đỏ mọng
+          ctx.fillStyle = "#D63031";
+          ctx.beginPath(); ctx.arc(0, 2, 26, 0, Math.PI * 2); ctx.fill();
+          // Ánh bóng
+          ctx.fillStyle = "rgba(255,255,255,0.45)";
+          ctx.beginPath(); ctx.ellipse(-11, -12, 6, 3.5, -0.5, 0, Math.PI * 2); ctx.fill();
+          // Mắt & miệng
+          ctx.fillStyle = "#2F3542";
+          ctx.beginPath(); ctx.arc(-9, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(9, 0, 3.2, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = "#FFFFFF";
-          ctx.beginPath(); ctx.ellipse(-11, -30, 7.5, 18, -0.15, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(11, -30, 7.5, 18, 0.15, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#F8BBD0";
-          ctx.beginPath(); ctx.ellipse(-11, -30, 3.8, 12, -0.15, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(11, -30, 3.8, 12, 0.15, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#FFFFFF";
-          ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#37474F";
-          ctx.beginPath(); ctx.arc(-9, -4, 3.2, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(9, -4, 3.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#F48FB1";
-          ctx.beginPath(); ctx.arc(0, 4, 3.8, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = `rgba(244,100,140,${0.4 + blush * 0.45})`;
-          ctx.beginPath(); ctx.arc(-16, 5, 5.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(16, 5, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(-10, -1.2, 1.1, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(8, -1.2, 1.1, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#2F3542";
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = "round";
+          ctx.beginPath(); ctx.arc(0, 6, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+          // Má hồng
+          ctx.fillStyle = `rgba(255,160,180,${0.55 + blush * 0.4})`;
+          ctx.beginPath(); ctx.arc(-15, 7, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(15, 7, 5, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         },
         drawFlower(x, y, r, col) {
