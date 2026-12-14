@@ -39,6 +39,7 @@ jobs:
           if [ ! -d "android" ]; then
             npx cap add android
           fi
+          node -e "const fs=require('fs');const p='android/app/src/main/AndroidManifest.xml';let s=fs.readFileSync(p,'utf8');if(!s.includes('screenOrientation')){s=s.replace('<activity','<activity\n            android:screenOrientation=\"sensorLandscape\"');fs.writeFileSync(p,s);}"
           npx capacitor-assets generate --android
           npx cap sync android
 
