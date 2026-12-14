@@ -2336,10 +2336,12 @@
         sleepOverlay.classList.add("active");
         gearBtn.style.display = "flex";
         AudioEngine.playLullaby();
+        try { window.Capacitor?.Plugins?.KeepAwake?.allowSleep?.(); } catch (_) {}
       }
       function wakeFromSleep() {
         appState.isSleeping = false;
         sleepOverlay.classList.remove("active");
+        try { window.Capacitor?.Plugins?.KeepAwake?.keepAwake?.(); } catch (_) {}
       }
       document.getElementById("sleepNowBtn").addEventListener("click", enterSleepMode);
 
